@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { PageShell } from "@/components/page-shell";
-import { TextLink } from "@/components/text-link";
+import { ButtonLink } from "@/components/button-link";
+import { ArrowLeftIcon, PrinterIcon } from "@/components/icons";
 import { requireStaffUser } from "@/lib/auth/session";
 import { listTables } from "@/lib/db/tables";
 import { TableForm } from "./table-form";
@@ -13,7 +14,9 @@ async function TableList() {
   return (
     <div className="flex flex-col gap-3">
       {tables.length === 0 ? (
-        <p className="text-sm text-muted">Du har ikke oprettet nogen borde endnu.</p>
+        <p className="text-sm text-muted">
+          Du har ikke oprettet nogen borde endnu.
+        </p>
       ) : (
         <>
           <ul className="divide-y divide-card-border rounded-control border border-card-border">
@@ -23,7 +26,10 @@ async function TableList() {
               </li>
             ))}
           </ul>
-          <TextLink href="/tables/print">Print QR-koder</TextLink>
+          <ButtonLink href="/tables/print" variant="primary">
+            <PrinterIcon />
+            Print QR-koder
+          </ButtonLink>
         </>
       )}
     </div>
@@ -34,11 +40,16 @@ export default function TablesPage() {
   return (
     <PageShell title="Borde">
       <div className="flex flex-col gap-6">
+        <div>
+          <ButtonLink href="/overview">
+            <ArrowLeftIcon />
+            Tilbage til oversigten
+          </ButtonLink>
+        </div>
         <TableForm />
         <Suspense fallback={<p className="text-sm text-muted">Henter...</p>}>
           <TableList />
         </Suspense>
-        <TextLink href="/overview">Tilbage til oversigten</TextLink>
       </div>
     </PageShell>
   );

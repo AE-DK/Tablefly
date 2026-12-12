@@ -9,6 +9,8 @@ import {
 export const venue = pgTable("venue", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  // null until the venue has chosen or skipped (see designs.ts)
+  design: text("design"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

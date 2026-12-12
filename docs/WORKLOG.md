@@ -14,6 +14,17 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-12 17:50 · Abdulcelil Sekerci · TAB-12 – Som hold vil vi kunne være med ved at scanne bordets QR-kode
+**Status:** I gang
+**Branch:** TAB-12-join-via-qr
+**Ændret:** Siden `/play/[token]` (`src/app/play/[token]/page.tsx`): finder bordet ud fra tokenet i QR-koden og viser bordets og stedets navn og en besked om, at quizzen ikke er startet. Et ugyldigt eller ukendt token giver samme pæne fejlside, og tokenets format tjekkes, før databasen bruges. Ny forespørgsel `findTableByToken` i `src/lib/db/tables.ts`, der kun returnerer bord- og stednavn. Ingen skemaændring og ingen nye pakker.
+**Acceptkriterier:**
+- [ ] Holdet kommer med i quizzen ved at scanne bordets QR-kode: delvist. Scanningen finder bordet, men der findes endnu ingen quizaftener (TAB-14) og hold (`Team`, TAB-16/TAB-17) at komme ind i
+- [x] Det virker i browseren på en almindelig smartphone, uden app (N1): afprøvet ved at scanne en printet QR-kode med en rigtig telefon
+- [x] Holdet skal ikke oprette en profil eller opgive personoplysninger (N3): siden kræver intet login og stiller ingen spørgsmål
+**Til makker:** Ingen migration og ingen nye pakker.
+**Opfølgning:** Når `QuizNight` findes (TAB-14), skal scanningen oprette et `Team` (unikt på `quiz_night_id` + `table_id`) og gemme en cookie, så holdet kan komme tilbage (TAB-16, TAB-17). Lokalt skal `APP_URL` være computerens adresse på wifi, for at en telefon kan åbne QR-koden.
+
 ## 2026-12-12 17:05 · Abdulcelil Sekerci · TAB-7 – Som sted vil jeg kunne oprette mine borde og printe en QR-kode til hvert bord
 **Status:** Færdig
 **Branch:** TAB-7-tables-qr

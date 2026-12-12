@@ -14,6 +14,20 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-12 19:00 · Abdulcelil Sekerci · TAB-79 – Hosting på Azure-VM med Dokploy og CI/CD
+**Status:** I gang
+**Branch:** TAB-79-hosting-cicd
+**Ændret:** Beslutning 16 i `docs/ARKITEKTUR.md` (Azure-VM med Dokploy, database på samme VM, én instans, fravalgte alternativer og vejen til skalering). Ny GitHub Actions-workflow `.github/workflows/ci.yml`, som kører `npm run lint` og `npm run build` på pull requests og på `main`. Ingen ændringer i appens kode og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Beslutning 16 står i `docs/ARKITEKTUR.md` (med `[TO FILL IN]` til kilde for fokusgruppens ønske, forventet belastning og backupsted)
+- [x] Workflow der kører lint og build på pull requests (først bevist, når den har kørt på GitHub)
+- [ ] Applikationen kører på VM'en bag HTTPS med miljøvariabler i Dokploy
+- [ ] Migrationer køres ved deploy, og fremgangsmåden er beskrevet
+- [ ] Daglig backup af databasen, og gendannelse er afprøvet
+- [ ] Måling af samtidige forbindelser og svartid (N6) er noteret
+**Til makker:** Intet skal køres. Når workflowen er merget, kører den på jeres pull requests. Realtid skal bag en lille grænseflade i `src/lib/realtime` (`publish` og `subscribe` pr. quizaften), når TAB-15 bygges.
+**Opfølgning:** VM, Dokploy, domæne, HTTPS, backup og måling mangler og laves sammen med Abdulcelil i Azure. Kanaler i hukommelsen skal ryddes op, når en quizaften slutter.
+
 ## 2026-12-12 18:40 · Abdulcelil Sekerci · TAB-69 – Som sted vil jeg vælge et design til mine skærme
 **Status:** I gang
 **Branch:** TAB-69-venue-design

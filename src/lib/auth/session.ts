@@ -1,0 +1,74 @@
+import { createHash, randomBytes } from "node:crypto";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { and, eq, gt } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { session, staffUser, venue } from "@/lib/db/schema";
+
+const COOKIE_NAME = "session";
+const SESSION_DAYS = 7;
+
+function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export async function createSession(staffUserId: string) {
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+
+  await db
+    .insert(session)
+    .values({ tokenHash: hashToken(token), staffUserId, expiresAt });
+
+  const cookieStore = await cookies();
+  cookieStore.set(COOKIE_NAME, token, {
+    httpOnly: true, // JavaScript in the browser cannot read it
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    expires: expiresAt,
+    path: "/",
+  });
+}
+
+export async function deleteSession() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (token) {
+    await db.delete(session).where(eq(session.tokenHash, hashToken(token)));
+  }
+  cookieStore.delete(COOKIE_NAME);
+}
+
+// cache() makes sure we only hit the database once per request
+export const getCurrentStaffUser = cache(async () => {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (!token) return null;
+
+  const [row] = await db
+    .select({
+      id: staffUser.id,
+      email: staffUser.email,
+      venueId: staffUser.venueId,
+      venueName: venue.name,
+    })
+    .from(session)
+    .innerJoin(staffUser, eq(session.staffUserId, staffUser.id))
+    .innerJoin(venue, eq(staffUser.venueId, venue.id))
+    .where(
+      and(
+        eq(session.tokenHash, hashToken(token)),
+        gt(session.expiresAt, new Date()),
+      ),
+    );
+  return row ?? null;
+});
+
+// Every staff page and action starts here. The venue always comes from this
+// result and never from the client (N4).
+export async function requireStaffUser() {
+  const user = await getCurrentStaffUser();
+  if (!user) redirect("/login");
+  return user;
+}

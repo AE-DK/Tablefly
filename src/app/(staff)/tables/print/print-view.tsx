@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/button";
-import { TextLink } from "@/components/text-link";
+import { ButtonLink } from "@/components/button-link";
+import { ArrowLeftIcon, PrinterIcon } from "@/components/icons";
 
 type Sheet = { id: string; name: string; svg: string };
 
@@ -20,7 +21,12 @@ export function PrintView({ sheets }: { sheets: Sheet[] }) {
   return (
     <>
       <div className="flex flex-col gap-3 print:hidden">
-        <TextLink href="/tables">← Tilbage til borde</TextLink>
+        <div>
+          <ButtonLink href="/tables">
+            <ArrowLeftIcon />
+            Tilbage til borde
+          </ButtonLink>
+        </div>
         <div className="flex gap-2" role="group" aria-label="Størrelse">
           {(Object.keys(formats) as (keyof typeof formats)[]).map((key) => (
             <Button
@@ -34,7 +40,10 @@ export function PrintView({ sheets }: { sheets: Sheet[] }) {
             </Button>
           ))}
         </div>
-        <Button onClick={() => window.print()}>Print QR-koder</Button>
+        <Button onClick={() => window.print()}>
+          <PrinterIcon />
+          Print QR-koder
+        </Button>
       </div>
 
       <div
@@ -61,7 +70,11 @@ export function PrintView({ sheets }: { sheets: Sheet[] }) {
               className={large ? "w-full max-w-72 print:max-w-md" : "w-full"}
               dangerouslySetInnerHTML={{ __html: t.svg }}
             />
-            <p className={large ? "text-center text-base" : "text-center text-xs"}>
+            <p
+              className={
+                large ? "text-center text-base" : "text-center text-xs"
+              }
+            >
               Scan og deltag i quizzen
             </p>
           </section>

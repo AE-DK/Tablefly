@@ -50,6 +50,7 @@ export const getCurrentStaffUser = cache(async () => {
       email: staffUser.email,
       venueId: staffUser.venueId,
       venueName: venue.name,
+      venueDesign: venue.design,
     })
     .from(session)
     .innerJoin(staffUser, eq(session.staffUserId, staffUser.id))

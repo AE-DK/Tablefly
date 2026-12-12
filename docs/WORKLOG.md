@@ -14,6 +14,20 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-12 18:40 · Abdulcelil Sekerci · TAB-69 – Som sted vil jeg vælge et design til mine skærme
+**Status:** I gang
+**Branch:** TAB-69-venue-design
+**Ændret:** De 10 designs som faste sæt designvariabler i `src/lib/designs.ts`, med `isDesignId` (serverens tjek) og `resolveDesign`. Kolonnen `venue.design` (migration `0004`, `null` = ikke valgt). `DesignStyle` (`src/components/design-style.tsx`) lægger det valgte design på siden. Nyt `(staff)/layout.tsx` gør det for alle personalesider, og `/play/[token]` gør det for gæster. Ny side `/settings` (Indstillinger) med valg af design og forhåndsvisning med de rigtige komponenter (`design-picker.tsx`), Server Actions `saveDesign` og `skipDesign` og `src/lib/db/venue.ts`. Første gang efter aktivering sendes stedet fra `/overview` til `/settings`, hvor valget kan springes over (så bruges "Ren og neutral"). `getCurrentStaffUser` returnerer nu også `venueDesign`. Nye knapper: `buttonClass` i `button.tsx`, `ButtonLink` og `icons.tsx` i `src/components`. Oversigten, `/tables` og printsiden bruger nu `ButtonLink` i stedet for tekstlinks (det hører strengt til TAB-68 og TAB-7, men er med her efter ønske). `PageShell` har fået en valgfri `wide`. `docs/ARKITEKTUR.md` har fået beslutning 15. Ingen nye pakker.
+**Acceptkriterier:**
+- [x] Stedet kan vælge mellem 10 designs og se en forhåndsvisning, før valget gemmes (valg og gem afprøvet mod serveren; udseendet af forhåndsvisningen er ikke set i en browser endnu)
+- [x] Første gang stedet logger ind efter aktivering, tilbydes valget. Stedet kan springe over, og så bruges "Ren og neutral"
+- [x] Stedet kan altid ændre designet under Indstillinger
+- [ ] Designet bruges på stedets egne sider, holdenes skærme og storskærmen: delvist. Stedets sider og `/play/[token]` er lavet. Storskærmen findes først med TAB-48
+- [x] Et sted kan kun se og ændre sit eget design (N4): stedet kommer altid fra `requireStaffUser()`, og et andet steds design er upåvirket (afprøvet)
+- [x] Serveren afviser et design, der ikke findes (afprøvet med et opdigtet id)
+**Til makker:** Kør `npm run db:migrate` (ny kolonne `venue.design`). Eksisterende steder har `null` og tilbydes valget næste gang, de åbner oversigten. Nye gæstesider og storskærm skal sætte `<DesignStyle design={resolveDesign(venueDesign)} />`, så stedets design vises.
+**Opfølgning:** Skrifttyper, glød, tykke kanter og farveforløb fra skitserne er udeladt. Kontrasten i de mørke designs er kun bedømt med øjet og ikke målt. TAB-18 (stedets logo) hører sammen med designet.
+
 ## 2026-12-12 17:50 · Abdulcelil Sekerci · TAB-12 – Som hold vil vi kunne være med ved at scanne bordets QR-kode
 **Status:** I gang
 **Branch:** TAB-12-join-via-qr

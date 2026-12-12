@@ -80,3 +80,9 @@ Tilføj en ny beslutning nederst, når vi vælger noget, der er svært at ændre
 **Alternativer:** Tailwind-farver direkte i hver side. Et færdigt komponentbibliotek som shadcn/ui.
 **Hvorfor:** Et design er ét sæt variabler, så et andet design kan skiftes ind uden at ændre siderne (TAB-69). Egne komponenter giver ingen nye pakker og kode, vi selv kan forklare.
 **Konsekvens:** Nye sider skal bruge komponenterne og de samme navne. Kun lyst design findes nu, og mørk tilstand er slået fra, fordi den ville komme i konflikt med stedets valgte design.
+
+## 14. Borde og QR-koder: tilfældigt token og pakken `qrcode`
+**Valg:** Hvert bord (`table`) har et tilfældigt `qr_token` på 128 bit, som er unikt i hele databasen. QR-koden indeholder kun `APP_URL/play/<token>`. Koden tegnes som SVG på serveren med pakken `qrcode` (`src/lib/qr.ts`). Bordnavnet er unikt pr. sted. Printsiden har to størrelser: stor (én QR-kode pr. A4-side, til at lægge midt på bordet) og lille (mange små kort pr. side med stiplet skærelinje, til en bordholder). Valget sker i browseren, og siden bruger print-CSS.
+**Alternativer:** Bordets id eller et løbenummer i QR-koden. At skrive QR-algoritmen selv. En QR-kode som billede fra en ekstern tjeneste.
+**Hvorfor:** Et token kan ikke gættes, så ingen kan deltage ved et bord ved at prøve sig frem, og QR-koden afslører ikke stedets eller bordets id. QR-standarden er for stor til at skrive selv, og en ekstern tjeneste ville sende vores adresser ud af huset.
+**Konsekvens:** Et token kan ikke ændres uden at printe en ny QR-kode. QR-koden peger på `APP_URL`, så den skal være rigtig i produktion, og lokalt skal den være computerens adresse på wifi for at virke fra en telefon. Siden `/play/[token]` laves i TAB-12.

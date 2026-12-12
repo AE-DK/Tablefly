@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { PageShell } from "@/components/page-shell";
+import { Notice } from "@/components/notice";
 import { ActivateForm } from "./activate-form";
 
 // searchParams is runtime data, so it must be read inside <Suspense>
@@ -8,7 +10,9 @@ async function ActivateContent({
   searchParams: Promise<{ token?: string | string[] }>;
 }) {
   const { token } = await searchParams;
-  if (typeof token !== "string") return <p>Linket er ugyldigt.</p>;
+  if (typeof token !== "string") {
+    return <Notice tone="error">Linket er ugyldigt.</Notice>;
+  }
   return <ActivateForm token={token} />;
 }
 
@@ -16,11 +20,10 @@ export default function ActivatePage(props: {
   searchParams: Promise<{ token?: string | string[] }>;
 }) {
   return (
-    <main className="mx-auto w-full max-w-sm p-6">
-      <h1 className="mb-4 text-2xl font-bold">Aktivér din konto</h1>
-      <Suspense fallback={<p>Henter...</p>}>
+    <PageShell title="Aktivér din konto">
+      <Suspense fallback={<p className="text-sm text-muted">Henter...</p>}>
         <ActivateContent searchParams={props.searchParams} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }

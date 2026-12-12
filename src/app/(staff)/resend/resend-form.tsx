@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/button";
+import { Field } from "@/components/field";
+import { Notice } from "@/components/notice";
 import { resendActivation } from "../actions";
 
 export function ResendForm() {
@@ -8,30 +11,25 @@ export function ResendForm() {
 
   if (state?.sent) {
     return (
-      <p>
+      <Notice tone="info">
         Hvis e-mailen har en konto, har vi sendt en mail til den. Tjek også
         spam.
-      </p>
+      </Notice>
     );
   }
 
   return (
-    <form action={action} className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1">
-        E-mail
-        <input
-          name="email"
-          type="email"
-          required
-          className="rounded border p-2"
-        />
-      </label>
-      <button
-        disabled={pending}
-        className="rounded bg-black p-2 text-white disabled:opacity-50"
-      >
-        Send mail
-      </button>
+    <form action={action} className="flex flex-col gap-4">
+      <Field
+        label="E-mail"
+        name="email"
+        type="email"
+        autoComplete="email"
+        required
+      />
+      <Button disabled={pending} className="mt-2">
+        {pending ? "Sender..." : "Send mail"}
+      </Button>
     </form>
   );
 }

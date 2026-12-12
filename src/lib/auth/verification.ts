@@ -31,15 +31,15 @@ export async function sendActivationMail(user: { id: string; email: string }) {
   const link = `${process.env.APP_URL}/activate?token=${token}`;
   await sendMail({
     to: user.email,
-    subject: "Aktivér din Tablefly-konto",
-    text: `Hej\n\nFølg linket for at aktivere din konto (gælder i ${TOKEN_HOURS} timer):\n${link}\n\nHar du ikke oprettet en konto hos Tablefly, kan du ignorere denne mail.`,
+    subject: "Aktivér din Tablefly Quiz-konto",
+    text: `Hej\n\nFølg linket for at aktivere din konto (gælder i ${TOKEN_HOURS} timer):\n${link}\n\nHar du ikke oprettet en konto hos Tablefly Quiz, kan du ignorere denne mail.`,
   });
 }
 
 async function sendAlreadyRegisteredMail(email: string) {
   await sendMail({
     to: email,
-    subject: "Du har allerede en Tablefly-konto",
+    subject: "Du har allerede en Tablefly Quiz-konto",
     text: `Hej\n\nNogen forsøgte at oprette en konto med denne e-mail, men du har allerede en. Log ind her:\n${process.env.APP_URL}/login\n\nHar du ikke selv gjort det, kan du ignorere denne mail.`,
   });
 }

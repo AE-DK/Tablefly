@@ -1,4 +1,4 @@
-# Worklog – Tablefly
+# Worklog – Tablefly Quiz
 
 Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 
@@ -13,6 +13,18 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Til makker:** fx skemaændring, ny miljøvariabel, noget der skal køres
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
+
+## 2026-12-12 16:37 · Abdulcelil Sekerci · TAB-68 – Som sted vil jeg have, at Tablefly ser pænt ud og er nemt at bruge
+**Status:** Færdig
+**Branch:** TAB-68-design-system
+**Ændret:** Designsystem i "Ren og neutral": designvariabler (`--ds-*`) og Tailwind-navne i `src/app/globals.css`, mørk tilstand fjernet. Nye komponenter i `src/components`: `button`, `field`, `card`, `notice`, `text-link` og `page-shell`. De fem personalesider (opret konto, log ind, aktiver, send igen, oversigt) bruger nu komponenterne, med pæn animation (slået fra for dem, der har slået animation fra), 44 px trykflader og 16 px tekst i felter. `docs/ARKITEKTUR.md` har fået beslutning 13. Appens navn er "Tablefly Quiz" (sidens titel, øverst på siderne, i aktiveringsmails, `CLAUDE.md` og overskrifter i `docs/`; afsendernavnet i `MAIL_FROM` i `.env.example`). Pakke-, mappe- og repo-navne er uændrede. Ingen nye pakker. Ny `CLAUDE.md` med vores fælles regler (fandtes ikke i repoet før), med forældede linjer rettet og en ny regel om, at Claude aldrig står som medforfatter.
+**Acceptkriterier:**
+- [x] Alle personalesider bruger det samme designsystem (forsiden `/` er stadig Next.js' standardside, den er ikke en personaleside)
+- [x] Standarddesignet er "Ren og neutral"
+- [x] Siderne er læsbare og nemme at bruge på en almindelig smartphone (N1): kontrolleret i 390 px bredde i Chrome og prøvet på en rigtig telefon
+- [x] Designet er bygget af få designvariabler, så et andet design kan skiftes ind uden at ændre siderne
+**Til makker:** Hent `CLAUDE.md`, så din Claude kender reglerne (inkl. ingen `Co-Authored-By`). Brug komponenterne i `src/components` og klasserne `bg-page`, `bg-card`, `text-ink`, `text-muted`, `bg-accent`, `text-on-accent`, `border-field-border` og `text-danger` i nye sider. Brug ikke rå farver.
+**Opfølgning:** Forsiden `/` er stadig Next.js' standardside. Svarmuligheder, tidslinje og stillingstabel til hold- og storskærm skal laves, når de sider bygges (TAB-12, TAB-48). TAB-69 udvider variablerne, så de dækker de 10 designs.
 
 ## 2026-12-12 15:57 · Abdulcelil Sekerci · TAB-62 – Som sted vil jeg bekræfte min e-mail, før min konto kan bruges
 **Status:** Færdig

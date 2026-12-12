@@ -1,7 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
+import { Button } from "@/components/button";
+import { Notice } from "@/components/notice";
+import { TextLink } from "@/components/text-link";
 import { activate } from "../actions";
 
 // Activation happens on a button click (POST) and not when the page opens,
@@ -11,32 +13,27 @@ export function ActivateForm({ token }: { token: string }) {
 
   if (state?.activated) {
     return (
-      <p>
-        Din konto er aktiveret.{" "}
-        <Link href="/login" className="underline">
-          Log ind
-        </Link>
-      </p>
+      <div className="flex flex-col gap-4">
+        <Notice tone="info">Din konto er aktiveret.</Notice>
+        <p className="text-sm">
+          <TextLink href="/login">Log ind</TextLink>
+        </p>
+      </div>
     );
   }
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="token" value={token} />
       {state?.activated === false && (
-        <p className="text-sm text-red-600">
+        <Notice tone="error">
           Linket er ugyldigt eller udløbet.{" "}
-          <Link href="/resend" className="underline">
-            Få et nyt link
-          </Link>
-        </p>
+          <TextLink href="/resend">Få et nyt link</TextLink>
+        </Notice>
       )}
-      <button
-        disabled={pending}
-        className="rounded bg-black p-2 text-white disabled:opacity-50"
-      >
-        Aktivér konto
-      </button>
+      <Button disabled={pending}>
+        {pending ? "Aktiverer..." : "Aktivér konto"}
+      </Button>
     </form>
   );
 }

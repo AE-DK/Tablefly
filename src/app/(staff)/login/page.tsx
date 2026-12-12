@@ -1,17 +1,14 @@
-import Link from "next/link";
+import { PageShell } from "@/components/page-shell";
+import { TextLink } from "@/components/text-link";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto w-full max-w-sm p-6">
-      <h1 className="mb-4 text-2xl font-bold">Log ind</h1>
+    <PageShell title="Log ind">
       <LoginForm />
-      <p className="mt-4 text-sm">
-        Har du ikke en konto?{" "}
-        <Link href="/signup" className="underline">
-          Opret konto
-        </Link>
+      <p className="mt-6 text-center text-sm text-muted">
+        Har du ikke en konto? <TextLink href="/signup">Opret konto</TextLink>
       </p>
-    </main>
+    </PageShell>
   );
 }

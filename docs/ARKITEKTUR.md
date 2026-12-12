@@ -74,3 +74,9 @@ Tilføj en ny beslutning nederst, når vi vælger noget, der er svært at ændre
 **Alternativer:** Tæller i databasen. Redis. Begrænsning pr. IP-adresse.
 **Hvorfor:** Det er enkelt, og det passer til beslutning 1 (én instans).
 **Konsekvens:** Tællerne nulstilles, når serveren genstarter, og de virker ikke på tværs af flere instanser. En angriber kan stadig låse en brugers login i 15 minutter ved at gætte på brugerens e-mail. Det er en bevidst afvejning.
+
+## 13. Designsystem: designvariabler og egne komponenter
+**Valg:** Farver, former og skygge ligger som variabler (`--ds-*`) i `src/app/globals.css`, og Tailwind-klasser som `bg-card`, `text-ink` og `bg-accent` peger på dem. Siderne bruger kun disse navne og aldrig rå farver. Knap, felt, kort, besked og sideramme er egne små komponenter i `src/components`. Standarddesignet er "Ren og neutral".
+**Alternativer:** Tailwind-farver direkte i hver side. Et færdigt komponentbibliotek som shadcn/ui.
+**Hvorfor:** Et design er ét sæt variabler, så et andet design kan skiftes ind uden at ændre siderne (TAB-69). Egne komponenter giver ingen nye pakker og kode, vi selv kan forklare.
+**Konsekvens:** Nye sider skal bruge komponenterne og de samme navne. Kun lyst design findes nu, og mørk tilstand er slået fra, fordi den ville komme i konflikt med stedets valgte design.

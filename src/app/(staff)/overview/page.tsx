@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { Button } from "@/components/button";
+import { PageShell } from "@/components/page-shell";
 import { requireStaffUser } from "@/lib/auth/session";
 import { logout } from "../actions";
 
@@ -7,22 +9,24 @@ async function VenueInfo() {
   const user = await requireStaffUser();
 
   return (
-    <>
-      <h1 className="mb-2 text-2xl font-bold">{user.venueName}</h1>
-      <p className="mb-4 text-sm">Logget ind som {user.email}</p>
+    <div className="flex flex-col gap-4">
+      <div>
+        <p className="text-lg font-semibold">{user.venueName}</p>
+        <p className="text-sm text-muted">Logget ind som {user.email}</p>
+      </div>
       <form action={logout}>
-        <button className="rounded border p-2">Log ud</button>
+        <Button variant="secondary">Log ud</Button>
       </form>
-    </>
+    </div>
   );
 }
 
 export default function OverviewPage() {
   return (
-    <main className="mx-auto w-full max-w-sm p-6">
-      <Suspense fallback={<p>Henter...</p>}>
+    <PageShell title="Oversigt">
+      <Suspense fallback={<p className="text-sm text-muted">Henter...</p>}>
         <VenueInfo />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }

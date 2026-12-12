@@ -1,22 +1,67 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import {
+  hashPassword,
+  verifyAgainstDummy,
+  verifyPassword,
+} from "@/lib/auth/password";
+import { clearAttempts, tooManyAttempts } from "@/lib/auth/rate-limit";
 import { createSession, deleteSession } from "@/lib/auth/session";
+import {
+  activateAccount,
+  sendActivationMail,
+  sendMailToExistingUser,
+} from "@/lib/auth/verification";
 import {
   createVenueWithStaffUser,
   findStaffUserByEmail,
 } from "@/lib/db/staff";
 
 export type SignupState =
-  | { errors: { venueName?: string; email?: string; password?: string } }
+  | {
+      sent?: boolean;
+      errors?: { venueName?: string; email?: string; password?: string };
+    }
   | undefined;
 
-export type LoginState = { message: string } | undefined;
+export type LoginState =
+  | { message: string; needsActivation?: boolean }
+  | undefined;
+
+export type ResendState = { sent: boolean } | undefined;
+export type ActivateState = { activated: boolean } | undefined;
+
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const ONE_HOUR = 60 * 60 * 1000;
 
 function readText(formData: FormData, name: string) {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
+}
+
+function isValidEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+}
+
+// A mail that fails to send must not change what the page answers, so we only log it
+async function trySend(send: () => Promise<void>) {
+  try {
+    await send();
+  } catch (error) {
+    console.error("Could not send mail", error);
+  }
+}
+
+// Sends a mail to an e-mail that already has an account. Limited per e-mail,
+// so nobody can use us to flood someone's inbox.
+async function mailExistingUser(user: {
+  id: string;
+  email: string;
+  emailVerifiedAt: Date | null;
+}) {
+  if (tooManyAttempts(`mail:${user.email}`, 3, ONE_HOUR)) return;
+  await trySend(() => sendMailToExistingUser(user));
 }
 
 export async function signup(
@@ -31,7 +76,7 @@ export async function signup(
   if (venueName.length < 2 || venueName.length > 100) {
     errors.venueName = "Navnet skal være mellem 2 og 100 tegn.";
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+  if (!isValidEmail(email)) {
     errors.email = "Skriv en gyldig e-mail.";
   }
   // The upper limit stops someone from sending huge passwords to the hasher
@@ -40,17 +85,19 @@ export async function signup(
   }
   if (Object.keys(errors).length > 0) return { errors };
 
-  if (await findStaffUserByEmail(email)) {
-    return { errors: { email: "E-mailen er allerede i brug." } };
+  // Hash in both cases, so the request takes equally long whether the e-mail exists or not
+  const passwordHash = await hashPassword(password);
+  const existing = await findStaffUserByEmail(email);
+
+  if (existing) {
+    await mailExistingUser(existing);
+  } else {
+    const user = await createVenueWithStaffUser({ venueName, email, passwordHash });
+    await trySend(() => sendActivationMail(user));
   }
 
-  const user = await createVenueWithStaffUser({
-    venueName,
-    email,
-    passwordHash: await hashPassword(password),
-  });
-  await createSession(user.id);
-  redirect("/overview");
+  // Same answer in both cases
+  return { sent: true };
 }
 
 export async function login(
@@ -60,12 +107,30 @@ export async function login(
   const email = readText(formData, "email").trim().toLowerCase();
   const password = readText(formData, "password");
 
+  if (tooManyAttempts(`login:${email}`, 5, FIFTEEN_MINUTES)) {
+    return { message: "For mange forsøg. Prøv igen om lidt." };
+  }
+
   const user = await findStaffUserByEmail(email);
+  // Check a dummy hash for unknown e-mails, so the answer takes equally long
+  const passwordOk = user
+    ? await verifyPassword(user.passwordHash, password)
+    : await verifyAgainstDummy(password);
+
   // Same message for unknown e-mail and wrong password, so nobody can probe for accounts
-  if (!user || !(await verifyPassword(user.passwordHash, password))) {
+  if (!user || !passwordOk) {
     return { message: "Forkert e-mail eller adgangskode." };
   }
 
+  // Only someone who knows the password gets to hear that the account is not active
+  if (!user.emailVerifiedAt) {
+    return {
+      message: "Du skal aktivere din konto. Tjek din mail.",
+      needsActivation: true,
+    };
+  }
+
+  clearAttempts(`login:${email}`);
   await createSession(user.id);
   redirect("/overview");
 }
@@ -73,4 +138,27 @@ export async function login(
 export async function logout() {
   await deleteSession();
   redirect("/login");
+}
+
+export async function resendActivation(
+  _state: ResendState,
+  formData: FormData,
+): Promise<ResendState> {
+  const email = readText(formData, "email").trim().toLowerCase();
+
+  if (isValidEmail(email)) {
+    const user = await findStaffUserByEmail(email);
+    if (user) await mailExistingUser(user);
+  }
+
+  // Same answer whether the e-mail exists or not
+  return { sent: true };
+}
+
+export async function activate(
+  _state: ActivateState,
+  formData: FormData,
+): Promise<ActivateState> {
+  const token = readText(formData, "token");
+  return { activated: await activateAccount(token) };
 }

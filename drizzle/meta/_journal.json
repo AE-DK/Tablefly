@@ -15,6 +15,13 @@
       "when": 1797084163006,
       "tag": "0001_high_sentry",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797087332447,
+      "tag": "0002_nice_deadpool",
+      "breakpoints": true
     }
   ]
 }

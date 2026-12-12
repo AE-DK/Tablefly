@@ -56,3 +56,21 @@ Tilføj en ny beslutning nederst, når vi vælger noget, der er svært at ændre
 **Alternativer:** Tjek i hver side. Sted-id sendt fra klienten.
 **Hvorfor:** Klienten må aldrig bestemme, hvilket sted der gælder (N4, N5). Ét sted er nemmere at gennemgå end mange.
 **Konsekvens:** Nye personalesider skal huske at kalde den.
+
+## 10. Mailbekræftelse og samme svar uanset e-mail
+**Valg:** Et nyt sted skal aktivere kontoen med et link i en mail, før det kan logge ind. Oprettelsen svarer ens, uanset om e-mailen allerede har en konto: "Vi har sendt en mail til dig". Findes e-mailen, får ejeren i stedet et nyt aktiveringslink (hvis kontoen ikke er aktiveret) eller en mail om, at kontoen allerede findes.
+**Alternativer:** Ingen bekræftelse. Fejlen "e-mailen er i brug" ved oprettelse.
+**Hvorfor:** Kun ejeren af e-mailen kan bruge kontoen, og ingen kan se på siden, hvem der har en konto. Aktiveringslinket er et engangstoken, hvor databasen kun gemmer en hash, og det udløber efter 24 timer.
+**Konsekvens:** Brugeren skal åbne sin mail, før kontoen virker. Aktiveringen sker med et klik på en knap (POST) og ikke ved at åbne linket, fordi mailprogrammer nogle gange åbner links af sig selv. Login afslører først, at kontoen ikke er aktiveret, når adgangskoden er rigtig.
+
+## 11. Mail: SMTP med nodemailer, Mailpit lokalt og Brevo i produktion
+**Valg:** Pakken `nodemailer` sender mail over SMTP. Lokalt fanger Mailpit (i `compose.yaml`) alle mails, så ingen sendes ud. Brevo bruges i produktion. Opsætningen ligger i miljøvariablerne `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` og `APP_URL`.
+**Alternativer:** Udbyderens egen API-klient. Sende fra egen server.
+**Hvorfor:** SMTP er en standard, så vi kan skifte udbyder uden at ændre koden. Hemmeligheder ligger kun i miljøvariabler og aldrig i repoet. `.env.example` viser, hvilke der skal sættes.
+**Konsekvens:** Brevo kræver en verificeret afsenderadresse. Fejler en mail, logger vi det og svarer stadig det samme, så svaret ikke afslører noget.
+
+## 12. Begrænsning af forsøg i hukommelsen
+**Valg:** Login tillader 5 forsøg pr. e-mail pr. 15 minutter. Mails til en eksisterende e-mail er begrænset til 3 pr. time, så vi ikke kan bruges til at fylde en andens indbakke. Tællerne ligger i serverens hukommelse (`src/lib/auth/rate-limit.ts`).
+**Alternativer:** Tæller i databasen. Redis. Begrænsning pr. IP-adresse.
+**Hvorfor:** Det er enkelt, og det passer til beslutning 1 (én instans).
+**Konsekvens:** Tællerne nulstilles, når serveren genstarter, og de virker ikke på tværs af flere instanser. En angriber kan stadig låse en brugers login i 15 minutter ved at gætte på brugerens e-mail. Det er en bevidst afvejning.

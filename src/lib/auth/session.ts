@@ -1,22 +1,20 @@
-import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { session, staffUser, venue } from "@/lib/db/schema";
+import { generateToken, hashToken } from "./token";
 
 const COOKIE_NAME = "session";
 const SESSION_DAYS = 7;
 
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 export async function createSession(staffUserId: string) {
-  const token = randomBytes(32).toString("hex");
+  const token = generateToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
 
+  // Expired sessions are useless, so we clean them up whenever someone logs in
+  await db.delete(session).where(lt(session.expiresAt, new Date()));
   await db
     .insert(session)
     .values({ tokenHash: hashToken(token), staffUserId, expiresAt });

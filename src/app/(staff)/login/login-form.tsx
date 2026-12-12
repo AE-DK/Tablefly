@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { login } from "../actions";
 
@@ -29,6 +30,11 @@ export function LoginForm() {
       </label>
 
       {state?.message && <p className="text-sm text-red-600">{state.message}</p>}
+      {state?.needsActivation && (
+        <Link href="/resend" className="text-sm underline">
+          Send aktiveringsmailen igen
+        </Link>
+      )}
 
       <button
         disabled={pending}

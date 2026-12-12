@@ -8,3 +8,12 @@ export function hashPassword(password: string) {
 export function verifyPassword(hash: string, password: string) {
   return argon2.verify(hash, password);
 }
+
+let dummyHash: Promise<string> | undefined;
+
+// Used when the e-mail is unknown, so a login takes equally long either way
+export async function verifyAgainstDummy(password: string) {
+  dummyHash ??= argon2.hash("dummy-password");
+  await argon2.verify(await dummyHash, password);
+  return false;
+}

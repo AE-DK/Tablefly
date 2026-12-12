@@ -1,10 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { signup } from "../actions";
 
 export function SignupForm() {
   const [state, action, pending] = useActionState(signup, undefined);
+
+  if (state?.sent) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p>
+          Vi har sendt en mail til dig. Følg linket i mailen for at aktivere
+          kontoen.
+        </p>
+        <Link href="/resend" className="text-sm underline">
+          Fik du ikke en mail?
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -12,7 +27,7 @@ export function SignupForm() {
         Stedets navn
         <input name="venueName" required className="rounded border p-2" />
       </label>
-      {state?.errors.venueName && (
+      {state?.errors?.venueName && (
         <p className="text-sm text-red-600">{state.errors.venueName}</p>
       )}
 
@@ -25,7 +40,7 @@ export function SignupForm() {
           className="rounded border p-2"
         />
       </label>
-      {state?.errors.email && (
+      {state?.errors?.email && (
         <p className="text-sm text-red-600">{state.errors.email}</p>
       )}
 
@@ -38,7 +53,7 @@ export function SignupForm() {
           className="rounded border p-2"
         />
       </label>
-      {state?.errors.password && (
+      {state?.errors?.password && (
         <p className="text-sm text-red-600">{state.errors.password}</p>
       )}
 

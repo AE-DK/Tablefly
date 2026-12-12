@@ -14,6 +14,20 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-12 15:57 · Abdulcelil Sekerci · TAB-62 – Som sted vil jeg bekræfte min e-mail, før min konto kan bruges
+**Status:** Færdig
+**Branch:** TAB-62-email-verification (bygger oven på TAB-6-venue-signup)
+**Ændret:** Mailbekræftelse ved oprettelse: `email_verified_at` på `staff_user`, tabellen `email_verification_token` og migration `0002`. `src/lib/mail/` (nodemailer), `src/lib/auth/verification.ts`, `token.ts` (fælles token-hjælpere, også brugt af sessioner) og `rate-limit.ts`. Sider `/activate` og `/resend`. Oprettelsen svarer ens uanset om e-mailen findes. Login afviser ikke-aktiverede konti, begrænser forsøg (5 pr. 15 min) og tager lige lang tid for ukendte e-mails. Udløbne sessioner ryddes ved login. Mailpit tilføjet i `compose.yaml`. `.env.example` tilføjet. Ny pakke `nodemailer` og `@types/nodemailer`. `docs/ARKITEKTUR.md` har fået beslutning 10–12.
+**Acceptkriterier:**
+- [x] Stedet får en mail med et aktiveringslink, når det opretter sig
+- [x] Stedet kan ikke logge ind, før kontoen er aktiveret
+- [x] Oprettelsen giver samme besked, uanset om e-mailen allerede har en konto
+- [x] Stedet kan få tilsendt aktiveringslinket igen
+- [x] Login er beskyttet mod gæt (forsøg begrænses, ens svartid)
+- [x] Udløbne sessioner ryddes op
+**Til makker:** Kør `npm install`, `docker compose up -d` (starter nu også Mailpit) og `npm run db:migrate`. Kopiér `.env.example` til `.env.local` (ny: `APP_URL`, `SMTP_*`, `MAIL_FROM`). Mails læses på http://localhost:8025. Konti oprettet før denne ændring er ikke aktiveret: brug `/resend`.
+**Opfølgning:** Afsendelse via Brevo er ikke prøvet. Der skal bruges Brevos SMTP-oplysninger og en verificeret afsenderadresse i produktionens miljøvariabler [TO FILL IN]. Begrænsningen af forsøg ligger i hukommelsen og nulstilles ved genstart. Mailene er almindelig tekst. Der er ikke lavet nulstilling af glemt adgangskode.
+
 ## 2026-12-12 15:03 · Abdulcelil Sekerci · TAB-6 – Sted opretter selv en konto
 **Status:** I gang
 **Branch:** TAB-6-venue-signup

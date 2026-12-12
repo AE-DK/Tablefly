@@ -1,0 +1,45 @@
+import { Suspense } from "react";
+import { PageShell } from "@/components/page-shell";
+import { TextLink } from "@/components/text-link";
+import { requireStaffUser } from "@/lib/auth/session";
+import { listTables } from "@/lib/db/tables";
+import { TableForm } from "./table-form";
+
+// Reading the session cookie is runtime data, so it must sit inside <Suspense>
+async function TableList() {
+  const user = await requireStaffUser();
+  const tables = await listTables(user.venueId);
+
+  return (
+    <div className="flex flex-col gap-3">
+      {tables.length === 0 ? (
+        <p className="text-sm text-muted">Du har ikke oprettet nogen borde endnu.</p>
+      ) : (
+        <>
+          <ul className="divide-y divide-card-border rounded-control border border-card-border">
+            {tables.map((t) => (
+              <li key={t.id} className="px-3 py-2.5">
+                {t.name}
+              </li>
+            ))}
+          </ul>
+          <TextLink href="/tables/print">Print QR-koder</TextLink>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function TablesPage() {
+  return (
+    <PageShell title="Borde">
+      <div className="flex flex-col gap-6">
+        <TableForm />
+        <Suspense fallback={<p className="text-sm text-muted">Henter...</p>}>
+          <TableList />
+        </Suspense>
+        <TextLink href="/overview">Tilbage til oversigten</TextLink>
+      </div>
+    </PageShell>
+  );
+}

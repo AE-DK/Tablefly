@@ -22,6 +22,13 @@
       "when": 1797087332447,
       "tag": "0002_nice_deadpool",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797091205142,
+      "tag": "0003_previous_emma_frost",
+      "breakpoints": true
     }
   ]
 }

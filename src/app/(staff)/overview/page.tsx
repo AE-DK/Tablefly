@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Button } from "@/components/button";
 import { PageShell } from "@/components/page-shell";
+import { TextLink } from "@/components/text-link";
 import { requireStaffUser } from "@/lib/auth/session";
 import { logout } from "../actions";
 
@@ -14,6 +15,7 @@ async function VenueInfo() {
         <p className="text-lg font-semibold">{user.venueName}</p>
         <p className="text-sm text-muted">Logget ind som {user.email}</p>
       </div>
+      <TextLink href="/tables">Borde og QR-koder</TextLink>
       <form action={logout}>
         <Button variant="secondary">Log ud</Button>
       </form>

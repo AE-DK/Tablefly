@@ -14,6 +14,17 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-12 17:05 · Abdulcelil Sekerci · TAB-7 – Som sted vil jeg kunne oprette mine borde og printe en QR-kode til hvert bord
+**Status:** Færdig
+**Branch:** TAB-7-tables-qr
+**Ændret:** Tabellen `table` (`venueTable` i koden) med unikt bordnavn pr. sted og tilfældigt `qr_token`, migration `0003`. `src/lib/db/tables.ts` (list og opret), `src/lib/qr.ts` (QR som SVG). Siderne `/tables` (opret og se borde) og `/tables/print` (to størrelser: stor, én QR-kode pr. A4-side, og lille, mange kort pr. side til en bordholder) med Server Action i `src/app/(staff)/tables/actions.ts`. Stedet kommer altid fra `requireStaffUser()`. Link fra oversigten. Ny pakke `qrcode` og `@types/qrcode` (godkendt). `docs/ARKITEKTUR.md` har fået beslutning 14.
+**Acceptkriterier:**
+- [x] Stedet kan oprette sine borde (afprøvet: oprette, samme navn to gange afvises, tomt navn afvises)
+- [x] Hvert bord får sin egen unikke QR-kode (32 tegn token, unik i databasen)
+- [x] Stedet kan printe QR-koderne (begge størrelser prøvet i printdialogen i en rigtig browser)
+**Til makker:** Kør `npm install` og `npm run db:migrate` (ny tabel `table`). QR-koderne peger på `APP_URL/play/<token>`, og siden `/play/[token]` findes først med TAB-12.
+**Opfølgning:** Bordets token kan ikke fornyes, og borde kan ikke omdøbes eller slettes. Det kræver ikke kravene endnu. N4-kriteriet på TAB-6/TAB-24 er nu afprøvet for borde: et andet sted ser ingen af bordene.
+
 ## 2026-12-12 16:37 · Abdulcelil Sekerci · TAB-68 – Som sted vil jeg have, at Tablefly ser pænt ud og er nemt at bruge
 **Status:** Færdig
 **Branch:** TAB-68-design-system

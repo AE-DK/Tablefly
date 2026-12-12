@@ -1,4 +1,10 @@
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const venue = pgTable("venue", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -37,3 +43,18 @@ export const emailVerificationToken = pgTable("email_verification_token", {
     .references(() => staffUser.id),
   expiresAt: timestamp("expires_at").notNull(),
 });
+
+export const venueTable = pgTable(
+  "table",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    venueId: uuid("venue_id")
+      .notNull()
+      .references(() => venue.id),
+    name: text("name").notNull(),
+    // Random and unguessable: it is the only thing the QR code reveals (see ARKITEKTUR.md)
+    qrToken: text("qr_token").notNull().unique(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.venueId, t.name)],
+);

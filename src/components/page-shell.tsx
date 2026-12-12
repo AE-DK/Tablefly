@@ -12,7 +12,7 @@ export function PageShell({
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-10">
       <p className="text-center text-lg font-bold tracking-tight text-accent">
-        Tablefly
+        Tablefly Quiz
       </p>
       <Card>
         <h1 className="mb-6 text-2xl font-bold tracking-tight">{title}</h1>

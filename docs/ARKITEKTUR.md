@@ -1,4 +1,4 @@
-# Arkitekturbeslutninger – Tablefly
+# Arkitekturbeslutninger – Tablefly Quiz
 
 Hver beslutning har samme opbygning: **Valg**, **Alternativer vi fravalgte**, **Hvorfor** og **Konsekvens**.
 Tilføj en ny beslutning nederst, når vi vælger noget, der er svært at ændre senere.

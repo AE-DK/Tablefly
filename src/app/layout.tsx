@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tablefly",
-  description: "Tablefly",
+  title: "Tablefly Quiz",
+  description: "Pubquiz til caféer og barer",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

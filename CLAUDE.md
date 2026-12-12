@@ -1,9 +1,9 @@
-# Tablefly – regler for Claude
+# Tablefly Quiz – regler for Claude
 
 @AGENTS.md
 
 ## Projektet
-Tablefly er en whitelabel pubquiz til caféer og barer. Hvert bord deltager som ét hold ved at scanne bordets QR-kode i telefonens browser, uden app og uden login. Quizmasteren laver quizzer selv eller får et udkast fra AI og godkender det. En storskærm viser spørgsmål og stilling.
+Tablefly Quiz er en whitelabel pubquiz til caféer og barer. Hvert bord deltager som ét hold ved at scanne bordets QR-kode i telefonens browser, uden app og uden login. Quizmasteren laver quizzer selv eller får et udkast fra AI og godkender det. En storskærm viser spørgsmål og stilling.
 Det er vores hovedopgave på datamatikeruddannelsen med aflevering 8. januar 2027. Byg kun det, kravene og den aktuelle ticket kræver.
 
 ## Teknologi

@@ -14,6 +14,20 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-13 21:00 · Abdulcelil Sekerci · TAB-79 – Hosting på Azure-VM med Dokploy og CI/CD (Dockerfile)
+**Status:** I gang
+**Branch:** TAB-79-dockerfile
+**Ændret:** Ny `Dockerfile` (to trin, `node:24-bookworm-slim`, kører som `node`) og `.dockerignore`, så Dokploy ikke længere bruger Nixpacks. Det første build i Dokploy fejlede, fordi Nixpacks valgte Node 18 (Next 16 kræver 20.9 eller nyere, og argon2 kunne ikke bygges). `package.json` har fået `engines` (Node 22 eller nyere). Migrationer kører ved opstart (`npm run db:migrate && npm start`). Beslutning 17 i `docs/ARKITEKTUR.md`. Appens kode og pakker er uændrede. Billedet er bygget og afprøvet lokalt mod en tom database: migrationerne kørte, og `/login`, `/signup` og `/play/...` svarede 200.
+**Acceptkriterier:**
+- [x] Beslutning 16 og 17 står i `docs/ARKITEKTUR.md`
+- [x] Workflow der kører lint og build på pull requests
+- [ ] Applikationen kører på VM'en bag HTTPS med miljøvariabler i Dokploy (VM, Dokploy og domæner er sat op, men appen er ikke deployet endnu)
+- [x] Migrationer køres ved deploy og er beskrevet (ved opstart af containeren, afprøvet lokalt)
+- [ ] Daglig backup af databasen, og gendannelse er afprøvet
+- [ ] Måling af samtidige forbindelser og svartid (N6) er noteret
+**Til makker:** Intet skal køres. Efter merge skifter vi Dokploy til byggetype Dockerfile. Skriver I nye afhængigheder, der skal bygges native, virker de på Debian (glibc).
+**Opfølgning:** Cloudflare lukker en forbindelse efter cirka 100 sekunder uden data, så SSE i `lib/realtime` skal sende et heartbeat (fx `: ping`) hvert 20.-30. sekund (TAB-15). Billedet kan blive mindre med `output: "standalone"`, hvis det bliver et problem. Byggetid og hukommelse på VM'en med 1 GiB er endnu ikke målt.
+
 ## 2026-12-12 19:00 · Abdulcelil Sekerci · TAB-79 – Hosting på Azure-VM med Dokploy og CI/CD
 **Status:** I gang
 **Branch:** TAB-79-hosting-cicd

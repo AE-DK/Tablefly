@@ -1,11 +1,51 @@
 import { Suspense } from "react";
 import { ButtonLink } from "@/components/button-link";
 import { ArrowLeftIcon } from "@/components/icons";
+import { Notice } from "@/components/notice";
 import { PageShell } from "@/components/page-shell";
+import { openQuizNight } from "../../quiz-nights/actions";
+import { SubmitButton } from "../../quiz-nights/submit-button";
 import { saveTitle } from "../actions";
+import { LockedNotice } from "../locked-notice";
+import { OptionList } from "../option-list";
 import { requireQuiz } from "../require-quiz";
 import { ResetOnVisit } from "../reset-on-visit";
 import { TitleForm } from "../title-form";
+
+type Quiz = Awaited<ReturnType<typeof requireQuiz>>;
+
+// Start a quiz night with this quiz, or the reason why it is not possible
+function QuizNightSection({ quiz }: { quiz: Quiz }) {
+  if (quiz.lockedBy) return <LockedNotice quizNightId={quiz.lockedBy.id} />;
+
+  if (quiz.activeQuizNight) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Notice tone="info">
+          Der er allerede en quizaften i gang med en anden quiz:{" "}
+          {quiz.activeQuizNight.quizTitle}
+        </Notice>
+        <ButtonLink href={`/quiz-nights/${quiz.activeQuizNight.id}`}>
+          Gå til quizaftenen
+        </ButtonLink>
+      </div>
+    );
+  }
+
+  if (quiz.questions.length === 0) {
+    return (
+      <p className="text-sm text-muted">
+        Tilføj mindst ét spørgsmål, før du kan starte en quizaften.
+      </p>
+    );
+  }
+
+  return (
+    <form action={openQuizNight.bind(null, quiz.id)}>
+      <SubmitButton>Start en quizaften</SubmitButton>
+    </form>
+  );
+}
 
 // params and the session cookie are runtime data, so they must be read inside
 // <Suspense>
@@ -24,6 +64,9 @@ async function QuizEditor({ params }: { params: Promise<{ quizId: string }> }) {
         />
       </ResetOnVisit>
 
+      <h2 className="text-lg font-semibold">Quizaften</h2>
+      <QuizNightSection quiz={quiz} />
+
       <h2 className="text-lg font-semibold">Spørgsmål</h2>
       {quiz.questions.length === 0 ? (
         <p className="text-sm text-muted">
@@ -41,35 +84,30 @@ async function QuizEditor({ params }: { params: Promise<{ quizId: string }> }) {
               <p className="font-semibold wrap-anywhere">
                 {index + 1}. {question.text}
               </p>
-              <ul className="flex flex-col gap-1 text-sm">
-                {question.options.map((option) => (
-                  <li
-                    key={option.id}
-                    className={`wrap-anywhere ${option.isCorrect ? "font-semibold" : "text-muted"}`}
+              <OptionList options={question.options} />
+              {!quiz.lockedBy && (
+                <div>
+                  <ButtonLink
+                    href={`/quizzes/${quiz.id}/questions/${question.id}`}
+                    aria-label={`Ret spørgsmål ${index + 1}`}
                   >
-                    {option.text}
-                    {option.isCorrect && (
-                      <span className="text-accent"> ✓ Rigtigt svar</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <div>
-                <ButtonLink
-                  href={`/quizzes/${quiz.id}/questions/${question.id}`}
-                  aria-label={`Ret spørgsmål ${index + 1}`}
-                >
-                  Ret
-                </ButtonLink>
-              </div>
+                    Ret
+                  </ButtonLink>
+                </div>
+              )}
             </li>
           ))}
         </ol>
       )}
 
-      <ButtonLink href={`/quizzes/${quiz.id}/questions/new`} variant="primary">
-        Tilføj spørgsmål
-      </ButtonLink>
+      {!quiz.lockedBy && (
+        <ButtonLink
+          href={`/quizzes/${quiz.id}/questions/new`}
+          variant="primary"
+        >
+          Tilføj spørgsmål
+        </ButtonLink>
+      )}
     </div>
   );
 }

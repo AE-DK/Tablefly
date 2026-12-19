@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/button-link";
 import { PageShell } from "@/components/page-shell";
 import { requireStaffUser } from "@/lib/auth/session";
 import { logout } from "../actions";
+import { QuizIcon } from "../quizzes/quiz-icon";
 
 // Small outline icons, drawn here so we need no icon package
 function QrIcon() {
@@ -61,6 +62,10 @@ async function VenueInfo() {
         <ButtonLink href="/tables" className="w-full justify-start">
           <QrIcon />
           Borde og QR-koder
+        </ButtonLink>
+        <ButtonLink href="/quizzes" className="w-full justify-start">
+          <QuizIcon />
+          Quizzer
         </ButtonLink>
         <ButtonLink href="/settings" className="w-full justify-start">
           <SettingsIcon />

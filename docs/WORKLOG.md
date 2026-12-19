@@ -14,6 +14,22 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-19 15:45 · Enes · TAB-8 – Som quizmaster vil jeg kunne lave min egen quiz
+**Status:** Færdig
+**Branch:** TAB-8-quiz-editor
+**Ændret:** Tabellerne `quiz`, `question` og `answer_option` (migration `0005`). `src/lib/quiz/validate-question.ts` er den fælles regel for et gyldigt spørgsmål, og `src/lib/db/quizzes.ts` har databasefunktionerne, som alle filtrerer på stedet. Nye sider under `/quizzes`: liste og opret, ret quiz, nyt spørgsmål og ret/slet spørgsmål, med Server Actions i `src/app/(staff)/quizzes/actions.ts`. `reset-on-visit.tsx` starter formularerne forfra ved hvert besøg, fordi `cacheComponents` ellers viser gamle værdier. `docs/ARKITEKTUR.md` har fået beslutning 18. Ingen nye pakker. Afprøvet i Chrome i 390 px bredde, både mod dev-serveren og produktionsbuildet.
+**Acceptkriterier:**
+- [x] Quizmasteren kan oprette en ny quiz og tilføje spørgsmål (TAB-28)
+- [x] Hvert spørgsmål har fire svarmuligheder og ét rigtigt svar (TAB-29): tjekkes på serveren, og databasen afviser to rigtige svar
+- [x] Quizmasteren kan rette i quizzen og gemme den (TAB-30)
+**Til makker:** Kør `npm run db:migrate`, der er tre nye tabeller. Den unikke nøgle på `answer_option` (`id`, `question_id`) er klar til den sammensatte fremmednøgle i din `answer`. Jeg har tilføjet linket "Quizzer" i `src/app/(staff)/overview/page.tsx` (kun importen af ikonet og linket). N4 er nu også afprøvet for quizzer: et andet sted kan hverken se eller ændre dem (TAB-6/TAB-24).
+**Opfølgning:**
+- Slette en hel quiz, ændre rækkefølgen af spørgsmål og runder (TAB-21). AI-udkast og godkendelse (TAB-9, TAB-10, TAB-11).
+- En quiz, der er spillet eller i gang, bør nok låses for ændringer, når quizaftener findes (TAB-14).
+- Next logger "unstable value `new Date()`" på alle sider med login, både i dev og i produktionens serverlog. Det kommer fra `getCurrentStaffUser` i `src/lib/auth/session.ts`. Siderne virker.
+- `npm install` melder 6 sårbarheder: 1 kritisk (`cross-spawn`), 4 moderate (`esbuild` via `drizzle-kit`) og 1 lav (`minimatch`). De er ikke rettet her.
+- `package-lock.json` på `main` mangler `engines` fra `package.json`, så `npm install` ændrer filen hos alle.
+
 ## 2026-12-13 21:00 · Abdulcelil Sekerci · TAB-79 – Hosting på Azure-VM med Dokploy og CI/CD (Dockerfile)
 **Status:** I gang
 **Branch:** TAB-79-dockerfile

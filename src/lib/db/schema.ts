@@ -112,3 +112,36 @@ export const answerOption = pgTable(
     unique().on(t.id, t.questionId),
   ],
 );
+
+// One row is one time a quiz is played
+export const quizNight = pgTable(
+  "quiz_night",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Could be found through the quiz, but here we can look up the venue's active
+    // quiz night directly, for example when a table scans its QR code
+    venueId: uuid("venue_id")
+      .notNull()
+      .references(() => venue.id),
+    quizId: uuid("quiz_id")
+      .notNull()
+      .references(() => quiz.id),
+    // lobby -> open <-> closed -> finished (see quiz-nights.ts)
+    status: text("status", {
+      enum: ["lobby", "open", "closed", "finished"],
+    }).notNull(),
+    // Only set while a question is shown, so null in lobby and finished
+    currentQuestionId: uuid("current_question_id").references(
+      () => question.id,
+      { onDelete: "set null" },
+    ),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    // Covers only the quiz nights that are not finished, so a venue can have many
+    // old ones but never two active. A QR code then always leads to exactly one.
+    uniqueIndex("quiz_night_one_active")
+      .on(t.venueId)
+      .where(sql`${t.status} <> 'finished'`),
+  ],
+);

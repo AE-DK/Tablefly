@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireStaffUser } from "@/lib/auth/session";
+import { findActiveQuizNight } from "@/lib/db/quiz-nights";
 import { getQuiz } from "@/lib/db/quizzes";
 import { isUuid } from "@/lib/quiz/is-uuid";
 
@@ -11,5 +12,14 @@ export async function requireQuiz(quizId: string) {
     ? await getQuiz(user.venueId, quizId)
     : undefined;
   if (!quiz) notFound();
-  return quiz;
+
+  const activeQuizNight = await findActiveQuizNight(user.venueId);
+  return {
+    ...quiz,
+    // The venue's active quiz night, which can be with another quiz
+    activeQuizNight,
+    // Only set when this quiz is being played. Then its questions cannot change.
+    lockedBy:
+      activeQuizNight?.quizId === quiz.id ? activeQuizNight : undefined,
+  };
 }

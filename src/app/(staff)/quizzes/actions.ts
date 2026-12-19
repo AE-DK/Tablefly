@@ -25,6 +25,8 @@ export type QuestionState =
   | undefined;
 
 const TITLE_ERROR = "Skriv en titel på 1-80 tegn.";
+const LOCKED_ERROR =
+  "Quizzen er i gang, så spørgsmålene kan ikke ændres, før quizaftenen er slut.";
 
 export async function addQuiz(
   _prev: TitleState,
@@ -74,10 +76,11 @@ export async function saveNewQuestion(
   const result = validateQuestion(input);
   if (!result.ok) return { error: result.error, question: input };
 
-  const added =
-    isUuid(quizId) &&
-    (await addQuestion(user.venueId, quizId, result.question));
-  if (!added) notFound();
+  const added = isUuid(quizId)
+    ? await addQuestion(user.venueId, quizId, result.question)
+    : "not-found";
+  if (added === "not-found") notFound();
+  if (added === "locked") return { error: LOCKED_ERROR, question: input };
 
   revalidatePath("/quizzes", "layout");
   redirect(`/quizzes/${quizId}`);
@@ -94,25 +97,27 @@ export async function saveQuestion(
   const result = validateQuestion(input);
   if (!result.ok) return { error: result.error, question: input };
 
-  const quizId = isUuid(questionId)
+  const updated = isUuid(questionId)
     ? await updateQuestion(user.venueId, questionId, result.question)
-    : undefined;
-  if (!quizId) notFound();
+    : "not-found";
+  if (updated === "not-found") notFound();
+  if (updated === "locked") return { error: LOCKED_ERROR, question: input };
 
   revalidatePath("/quizzes", "layout");
-  redirect(`/quizzes/${quizId}`);
+  redirect(`/quizzes/${updated.quizId}`);
 }
 
 export async function removeQuestion(questionId: string) {
   const user = await requireStaffUser();
 
-  const quizId = isUuid(questionId)
+  const removed = isUuid(questionId)
     ? await deleteQuestion(user.venueId, questionId)
-    : undefined;
-  if (!quizId) notFound();
+    : "not-found";
+  if (removed === "not-found") notFound();
 
   revalidatePath("/quizzes", "layout");
-  redirect(`/quizzes/${quizId}`);
+  // When the quiz is locked we stay on the page, and it explains why
+  if (removed !== "locked") redirect(`/quizzes/${removed.quizId}`);
 }
 
 // A form field can also be a file or missing, so we only accept text

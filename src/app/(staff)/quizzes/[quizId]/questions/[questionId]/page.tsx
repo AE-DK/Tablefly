@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/button-link";
 import { ArrowLeftIcon } from "@/components/icons";
 import { PageShell } from "@/components/page-shell";
 import { removeQuestion, saveQuestion } from "../../../actions";
+import { LockedNotice } from "../../../locked-notice";
 import { QuestionForm } from "../../../question-form";
 import { requireQuiz } from "../../../require-quiz";
 import { ResetOnVisit } from "../../../reset-on-visit";
@@ -28,17 +29,23 @@ async function EditQuestion({ params }: { params: Params }) {
           Tilbage til quizzen
         </ButtonLink>
       </div>
-      <ResetOnVisit>
-        <QuestionForm
-          action={saveQuestion.bind(null, question.id)}
-          question={question}
-        />
-      </ResetOnVisit>
-      <form action={removeQuestion.bind(null, question.id)}>
-        <Button variant="secondary" className="w-full">
-          Slet spørgsmål
-        </Button>
-      </form>
+      {quiz.lockedBy ? (
+        <LockedNotice quizNightId={quiz.lockedBy.id} />
+      ) : (
+        <>
+          <ResetOnVisit>
+            <QuestionForm
+              action={saveQuestion.bind(null, question.id)}
+              question={question}
+            />
+          </ResetOnVisit>
+          <form action={removeQuestion.bind(null, question.id)}>
+            <Button variant="secondary" className="w-full">
+              Slet spørgsmål
+            </Button>
+          </form>
+        </>
+      )}
     </div>
   );
 }

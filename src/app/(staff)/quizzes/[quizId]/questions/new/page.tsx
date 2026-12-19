@@ -3,6 +3,7 @@ import { ButtonLink } from "@/components/button-link";
 import { ArrowLeftIcon } from "@/components/icons";
 import { PageShell } from "@/components/page-shell";
 import { saveNewQuestion } from "../../../actions";
+import { LockedNotice } from "../../../locked-notice";
 import { QuestionForm } from "../../../question-form";
 import { requireQuiz } from "../../../require-quiz";
 import { ResetOnVisit } from "../../../reset-on-visit";
@@ -21,9 +22,13 @@ async function NewQuestion({ params }: { params: Promise<{ quizId: string }> }) 
           Tilbage til quizzen
         </ButtonLink>
       </div>
-      <ResetOnVisit>
-        <QuestionForm action={saveNewQuestion.bind(null, quiz.id)} />
-      </ResetOnVisit>
+      {quiz.lockedBy ? (
+        <LockedNotice quizNightId={quiz.lockedBy.id} />
+      ) : (
+        <ResetOnVisit>
+          <QuestionForm action={saveNewQuestion.bind(null, quiz.id)} />
+        </ResetOnVisit>
+      )}
     </div>
   );
 }

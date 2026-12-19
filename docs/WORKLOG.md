@@ -14,6 +14,27 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-19 22:45 · Enes · TAB-14 – Som quizmaster vil jeg kunne styre quizzen
+**Status:** I gang
+**Branch:** TAB-14-quiz-control
+**Ændret:** Tabellen `quiz_night` (migration `0006`). `src/lib/db/quiz-nights.ts` har én funktion pr. overgang og to funktioner til holdenes side. Styringssiden `/quiz-nights/[quizNightId]` med Server Actions. "Start en quizaften" på quizsiden og "Quizaften i gang" øverst på `/quizzes`. Spørgsmål kan ikke ændres, mens quizzen spilles, men titlen kan. `docs/ARKITEKTUR.md` har fået beslutning 19. Ingen nye pakker. Afprøvet med midlertidige scripts mod databasen, også med samtidige klik, og i Chrome i 390 px bredde mod dev-serveren og produktionsbuildet.
+**Acceptkriterier:**
+- [x] Quizmasteren kan starte quizzen (TAB-43)
+- [x] Quizmasteren kan vise næste spørgsmål (TAB-44)
+- [x] Quizmasteren kan lukke for svar (TAB-45)
+- [ ] Quizmasteren kan se, hvilke hold der har svaret (TAB-46): venter på `team` og `answer` (TAB-12, TAB-13) og laves sammen med TAB-15
+**Til makker:**
+- Kør `npm run db:migrate`, der er en ny tabel `quiz_night`. Hent `main`, før du laver din næste migration, ellers får vi begge nummer `0006`.
+- Status er `lobby` (holdene kan komme ind, intet spørgsmål), `open` (der kan svares), `closed` (lukket for svar) eller `finished` (slut).
+- Et sted har højst én aktiv quizaften, altså én, der ikke er `finished`. Databasen sikrer det.
+- TAB-12: `findActiveQuizNight(venueId)` i `src/lib/db/quiz-nights.ts` giver den quizaften, holdet skal oprettes i, eller `undefined`. Find `venueId` ud fra bordets token. `findTableByToken` returnerer det ikke i dag.
+- TAB-12 og TAB-13: `getQuizNightForTeams(quizNightId)` giver status og det aktuelle spørgsmål uden det rigtige svar. Tag kun imod et svar, når status er `open`, og svaret gælder `currentQuestion.id`. Funktionen tjekker ikke stedet, så id'et skal komme fra holdet, du finder med cookien, og aldrig fra klienten.
+- Dit `team` skal have en fremmednøgle til `quiz_night`.
+**Opfølgning:**
+- Realtid og storskærm (TAB-15). Overgangene har en kommentar, hvor den nye tilstand skal sendes ud. Indtil da opdaterer styringssiden sig ikke selv, hvis noget ændres i en anden fane.
+- Tjek, at alle spørgsmål er godkendt, før en quizaften kan oprettes (TAB-35 under TAB-10). Det hører til i `createQuizNight`.
+- Når en quizaften er slut, kan spørgsmålene rettes og slettes igen. Det kan ændre gamle resultater, så vi skal tage stilling til det, når `answer` laves (TAB-13).
+
 ## 2026-12-19 15:45 · Enes · TAB-8 – Som quizmaster vil jeg kunne lave min egen quiz
 **Status:** Færdig
 **Branch:** TAB-8-quiz-editor

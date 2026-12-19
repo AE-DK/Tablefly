@@ -4,10 +4,30 @@ import { ButtonLink } from "@/components/button-link";
 import { ArrowLeftIcon } from "@/components/icons";
 import { PageShell } from "@/components/page-shell";
 import { requireStaffUser } from "@/lib/auth/session";
+import { findActiveQuizNight } from "@/lib/db/quiz-nights";
 import { listQuizzes } from "@/lib/db/quizzes";
 import { addQuiz } from "./actions";
 import { ResetOnVisit } from "./reset-on-visit";
 import { TitleForm } from "./title-form";
+
+// The quizmaster can always find the way back to the quiz night from here
+async function ActiveQuizNightLink() {
+  const user = await requireStaffUser();
+  const active = await findActiveQuizNight(user.venueId);
+  if (!active) return null;
+
+  return (
+    <ButtonLink
+      href={`/quiz-nights/${active.id}`}
+      variant="primary"
+      className="w-full py-2"
+    >
+      <span className="min-w-0 wrap-anywhere">
+        Quizaften i gang: {active.quizTitle}
+      </span>
+    </ButtonLink>
+  );
+}
 
 // Reading the session cookie is runtime data, so it must sit inside <Suspense>
 async function QuizList() {
@@ -53,6 +73,9 @@ export default function QuizzesPage() {
             Tilbage til oversigten
           </ButtonLink>
         </div>
+        <Suspense fallback={null}>
+          <ActiveQuizNightLink />
+        </Suspense>
         <ResetOnVisit>
           <TitleForm action={addQuiz} label="Ny quiz" buttonText="Opret quiz" />
         </ResetOnVisit>

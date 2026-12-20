@@ -14,6 +14,27 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-21 00:30 · Enes · TAB-15 – Alle følger quizzen i realtid (del 1: realtid og storskærm)
+**Status:** I gang
+**Branch:** TAB-15-realtime-screen
+**Ændret:** Realtid i `src/lib/realtime`: `publish` og `subscribe` (`channels.ts`) med én kanal pr. quizaften i hukommelsen, klient-hooket `useQuizNightEvents` og komponenten `<LiveRefresh>`. SSE-endepunktet `/api/events/[quizNightId]` sender kun signalet `data: changed` og ingen data, plus `: ping` hvert 25. sekund. De fire overgange i `quiz-nights.ts` kalder `publish`, når rækken blev ændret. Ny storskærm `/screen/[quizNightId]` (TAB-48, del 1) med stedets design og `getQuizNightForScreen`, som kun giver det rigtige svar i `closed`. Styringssiden følger med i realtid og har fået "Åbn storskærm". Knappen "Luk for svar" hedder nu "Vis svar" og har en hjælpetekst om, at holdene ikke kan svare længere, og at det rigtige svar vises på storskærmen. Det er stadig den knap, der opfylder TAB-45 (lukke for svar), og den kalder stadig `closeAnswers`. Den har fået et nyt navn, fordi det samme klik nu også viser svaret for hele rummet, og det er det, quizmasteren tænker på. Statusteksten i `closed` hedder derfor "Svaret vises". `docs/ARKITEKTUR.md` har fået beslutning 20. Ingen migration og ingen nye pakker. Afprøvet med curl og et Node-script mod dev-serveren og produktionsbuildet (signal 7–20 ms efter klik, SSE ikke gzippet, intet rigtigt svar i `open`, et andet sted og logget ud afvist) og i browseren, også med genstart af serveren midt i en quiz.
+**Acceptkriterier:**
+- [ ] Spørgsmål, svarstatus og stilling opdateres i realtid hos quizmasteren, ved bordene og på storskærmen: delvist. Spørgsmål og status opdateres hos quizmasteren og på storskærmen. Bordene mangler (TAB-47, Abdul, byggestenene er klar), og svarstatus og stilling kræver `team` og `answer` (del 2)
+- [ ] Et afgivet svar vises hos quizmasteren inden for ét sekund (N6): venter på TAB-13. Et signal når frem 7–20 ms efter et klik lokalt, men et svar fra et hold kan ikke måles endnu
+**Til makker:**
+- `CLAUDE.md` har i et separat commit i denne pull request fået tre nye afsnit: "Fordeling: hvem ejer hvad", "Hvor vores dele mødes" og "Migrationer". Det er den fordeling, vi har aftalt, så din Claude kender den også. Læs dem.
+- TAB-47: Sæt `<LiveRefresh quizNightId={...} />` (fra `src/lib/realtime/live-refresh.tsx`) på holdets side. Så henter siden sig selv igen ved hver ændring og når forbindelsen kommer tilbage, hvilket også hjælper TAB-17. Vis den ikke, når quizaftenen er `finished`, så lukker forbindelsen.
+- Kald `publish(quizNightId)` (fra `src/lib/realtime/channels.ts`), når et hold kommer ind (TAB-12 og TAB-16), og når et svar er gemt (TAB-13). Kald den kun, når noget faktisk blev gemt.
+- `quizNightId` skal komme fra holdet, som er fundet med cookien, aldrig fra klienten.
+- Endepunktet `/api/events/[quizNightId]` kræver ikke login, så holdets telefon kan lytte. Det er sikkert, fordi signalet ikke indeholder data (beslutning 20).
+- TAB-55: Storskærmen i `src/app/screen/[quizNightId]/page.tsx` har en kommentar, hvor din komponent med stedets navn og logo skal ind. Jeg sætter den på, når den findes.
+- Storskærmen bruger `<DesignStyle>`, så TAB-78 er opfyldt for den.
+**Opfølgning:**
+- Del 2 af TAB-15, når TAB-13 er merget: stillingen, holdene i lobbyen, hvem der har svaret (TAB-46) og målingen af N6.
+- Navn og logo på storskærmen (TAB-55, Abdul).
+- Flere instanser kræver, at realtid flyttes til Redis eller Postgres `LISTEN/NOTIFY` (kun `channels.ts` skal ændres). Det er ikke med, jf. beslutning 1 og 16.
+- Heartbeat og genåbning efter 502 er ikke afprøvet bag Cloudflare og Traefik. Det bør prøves, når appen er deployet.
+
 ## 2026-12-19 22:45 · Enes · TAB-14 – Som quizmaster vil jeg kunne styre quizzen
 **Status:** I gang
 **Branch:** TAB-14-quiz-control

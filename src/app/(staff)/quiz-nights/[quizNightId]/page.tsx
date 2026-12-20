@@ -3,6 +3,7 @@ import { ButtonLink } from "@/components/button-link";
 import { ArrowLeftIcon } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { PageShell } from "@/components/page-shell";
+import { LiveRefresh } from "@/lib/realtime/live-refresh";
 import { OptionList } from "../../quizzes/option-list";
 import { ResetOnVisit } from "../../quizzes/reset-on-visit";
 import {
@@ -25,7 +26,7 @@ type PageProps = {
 const STATUS_TEXT: Record<QuizNight["status"], string> = {
   lobby: "Venter på hold",
   open: "Spørgsmål åbent",
-  closed: "Lukket for svar",
+  closed: "Svaret vises",
   finished: "Afsluttet",
 };
 
@@ -39,10 +40,23 @@ async function QuizNightControl({ params, searchParams }: PageProps) {
   return (
     <PageShell title={quizNight.quiz.title}>
       <div className="flex flex-col gap-6">
-        <div>
+        {/* Another device of the quizmaster can change the quiz night, so the page
+            follows it in realtime until it is finished */}
+        {quizNight.status !== "finished" && (
+          <LiveRefresh quizNightId={quizNight.id} />
+        )}
+        <div className="flex flex-wrap gap-3">
           <ButtonLink href="/quizzes">
             <ArrowLeftIcon />
             Tilbage til quizzer
+          </ButtonLink>
+          {/* A new tab, so the quizmaster can drag it to the TV and keep this page */}
+          <ButtonLink
+            href={`/screen/${quizNight.id}`}
+            target="_blank"
+            rel="noopener"
+          >
+            Åbn storskærm
           </ButtonLink>
         </div>
         <p className="font-semibold text-accent">
@@ -114,14 +128,21 @@ function CurrentState({ quizNight }: { quizNight: QuizNight }) {
       </div>
       {/* The id of the question goes with the click, so an old tab cannot close or skip
           a question that the quizmaster is not looking at */}
-      <form action={action.bind(null, quizNight.id, question.id)}>
+      <form
+        action={action.bind(null, quizNight.id, question.id)}
+        className="flex flex-col gap-2"
+      >
+        {/* "Vis svar" closes the answers (closeAnswers). It is named after what the
+            room sees, because closing and showing the answer happen in one click */}
         <SubmitButton>
-          {isOpen
-            ? "Luk for svar"
-            : isLast
-              ? "Afslut quizzen"
-              : "Næste spørgsmål"}
+          {isOpen ? "Vis svar" : isLast ? "Afslut quizzen" : "Næste spørgsmål"}
         </SubmitButton>
+        {isOpen && (
+          <p className="text-sm text-muted">
+            Holdene kan ikke svare længere, og det rigtige svar vises på
+            storskærmen.
+          </p>
+        )}
       </form>
     </>
   );

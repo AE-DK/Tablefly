@@ -81,6 +81,33 @@ Venue, StaffUser, Table, Quiz, Question, AnswerOption, QuizNight, Team, Answer.
 7. Ændr ikke status i Jira selv. Sig til mig, hvilken status ticketen bør have.
 8. Skriv aldrig `Co-Authored-By: Claude`, "Generated with Claude Code" eller lignende i commit-beskeder, pull requests eller andre tekster, der havner i repoet eller på GitHub. Claude må ikke stå som medforfatter eller contributor.
 
+### Fordeling: hvem ejer hvad
+Vi har delt opgaven efter brugerrolle (aftalt i december 2026), så vi ikke venter på hinanden eller arbejder i de samme filer. Du kan se, hvem du koder for, med `git config user.name`.
+
+- **Enes, quizmasterens side:** TAB-8, TAB-9, TAB-10, TAB-11, TAB-14 (med TAB-46), TAB-15 (med storskærmen, TAB-48), TAB-19 og TAB-21.
+- **Abdul, holdenes side og platformen:** TAB-6, TAB-7, TAB-12, TAB-13, TAB-16, TAB-17, TAB-18, TAB-20, TAB-62, TAB-68, TAB-69, TAB-79 og TAB-47 (holdene ser nyt spørgsmål).
+
+Filer:
+- **Enes':** `src/app/(staff)/quizzes/**`, `src/app/(staff)/quiz-nights/**`, `src/app/screen/**`, `src/app/api/events/**`, `src/lib/db/quizzes.ts`, `src/lib/db/quiz-nights.ts`, `src/lib/quiz/**`, `src/lib/ai/**` og `src/lib/realtime/**`. Tabellerne `quiz`, `question`, `answer_option` og `quiz_night`.
+- **Abduls:** `src/lib/auth/**`, `src/lib/mail/**`, `src/lib/designs.ts`, `src/lib/qr.ts`, `src/components/**`, `src/lib/db/staff.ts`, `src/lib/db/tables.ts`, `src/lib/db/venue.ts` og hans filer til hold og svar. `src/app/(staff)/` login, signup, activate, resend, settings, tables og overview. `src/app/play/**`, holdenes egne route handlers i `src/app/api/` (uden for `events/`), `Dockerfile`, `.github/` og `compose.yaml`. Tabellerne `venue`, `staff_user`, `session`, `email_verification_token`, `table`, `team` og `answer`.
+- **Delte:** `src/lib/db/schema.ts` (tilføj kun dine egne tabeller), `drizzle/`, `docs/WORKLOG.md`, `docs/ARKITEKTUR.md`, `CLAUDE.md` og `package.json`.
+
+Brug gerne din makkers funktioner og komponenter, men ret ikke i hans filer. Har du brug for en ændring dér, så stop og spørg mig, eller skriv det under "Til makker" i worklog.
+
+### Hvor vores dele mødes
+- **`quiz_night` (Enes):** `findActiveQuizNight(venueId)` finder quizaftenen, når et bord scanner. `getQuizNightForTeams(quizNightId)` giver holdets telefon det aktuelle spørgsmål uden det rigtige svar. `quizNightId` skal komme fra holdet, som er fundet med cookien, og aldrig fra klienten.
+- **Realtid (Enes, `src/lib/realtime`):** Kald `publish(quizNightId)` fra `src/lib/realtime/channels.ts`, når et hold kommer ind, og når et svar er gemt. Sæt `<LiveRefresh quizNightId={...} />` fra `src/lib/realtime/live-refresh.tsx` på en side, så den følger med i realtid.
+- **`answer_option` (Enes):** har en unik nøgle på (`id`, `question_id`) til den sammensatte fremmednøgle fra `answer`.
+- **`team` og `answer` (Abdul):** Enes' sider læser fra dem, hvem der har svaret, og stillingen.
+- **Navn og logo (TAB-55):** Abdul laver en komponent, og Enes sætter den på storskærmen.
+
+### Migrationer
+Drizzle nummererer migrationerne fortløbende, så to migrationer, der er lavet på hver sin branch, støder sammen.
+1. Kør `git fetch`, og merge `origin/main` ind i din branch lige før `npm run db:generate`.
+2. Ret aldrig en migration i hånden.
+3. Støder to migrationer alligevel sammen, så slet din, merge `main`, og generer den igen.
+4. Merge skemaændringer hurtigt, så din makker ikke bygger videre på et gammelt skema.
+
 ## Jira (projekt TAB)
 | Krav | Ticket | Historie | Prioritet |
 |---|---|---|---|

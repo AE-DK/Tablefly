@@ -1,4 +1,5 @@
 import { and, asc, eq, ne } from "drizzle-orm";
+import { publish } from "@/lib/realtime/channels";
 import { db } from "./index";
 import { getQuiz } from "./quizzes";
 import { answerOption, question, quiz, quizNight } from "./schema";
@@ -16,7 +17,8 @@ import { answerOption, question, quiz, quizNight } from "./schema";
 // it in the code: two clicks could both read the old status before either had saved.
 //
 // The transitions return false when nothing was changed: the quiz night has already
-// moved on, or it does not exist or belongs to another venue.
+// moved on, or it does not exist or belongs to another venue. Only a real change is
+// published to the screens (src/lib/realtime), so a double click wakes them once.
 
 // "not-found": the quiz does not exist or belongs to another venue
 // "no-questions": there is nothing to play
@@ -29,7 +31,7 @@ export type CreateQuizNightResult =
   | { quizNightId: string };
 
 // All checks before a quiz night are here, so TAB-10 can add "every question is
-// approved" in the same place. TAB-15 has nothing to publish here, because nobody can
+// approved" in the same place. There is nothing to publish here, because nobody can
 // listen to a quiz night before it exists.
 export async function createQuizNight(
   venueId: string,
@@ -81,8 +83,9 @@ export async function startQuiz(venueId: string, quizNightId: string) {
       ),
     )
     .returning({ id: quizNight.id });
-  // TAB-15: publish the new state here
-  return updated.length > 0;
+  const changed = updated.length > 0;
+  if (changed) publish(quizNightId);
+  return changed;
 }
 
 // open -> closed. questionId is the question the quizmaster was looking at. Without
@@ -104,8 +107,9 @@ export async function closeAnswers(
       ),
     )
     .returning({ id: quizNight.id });
-  // TAB-15: publish the new state here
-  return updated.length > 0;
+  const changed = updated.length > 0;
+  if (changed) publish(quizNightId);
+  return changed;
 }
 
 // closed -> open with the next question, or finished after the last one.
@@ -139,8 +143,9 @@ export async function nextQuestion(
       ),
     )
     .returning({ id: quizNight.id });
-  // TAB-15: publish the new state here
-  return updated.length > 0;
+  const changed = updated.length > 0;
+  if (changed) publish(quizNightId);
+  return changed;
 }
 
 // Any other state -> finished
@@ -156,8 +161,9 @@ export async function endQuizNight(venueId: string, quizNightId: string) {
       ),
     )
     .returning({ id: quizNight.id });
-  // TAB-15: publish the new state here
-  return updated.length > 0;
+  const changed = updated.length > 0;
+  if (changed) publish(quizNightId);
+  return changed;
 }
 
 // For the quizmaster's own page: the quiz comes with the correct answers, so never
@@ -252,6 +258,74 @@ export async function getQuizNightForTeams(quizNightId: string) {
       options,
     },
   };
+}
+
+/**
+ * What the big screen shows: the status, the quiz's title and the current question
+ * with its number. question is null in "lobby" and "finished". Returns undefined if
+ * the quiz night does not exist or belongs to another venue.
+ *
+ * correctOptionId is only set when the status is "closed". We decide that here on the
+ * server, so the correct answer is never in what the browser receives while the teams
+ * can still answer.
+ */
+export async function getQuizNightForScreen(
+  venueId: string,
+  quizNightId: string,
+) {
+  const [found] = await db
+    .select({
+      status: quizNight.status,
+      currentQuestionId: quizNight.currentQuestionId,
+      quizTitle: quiz.title,
+    })
+    .from(quizNight)
+    .innerJoin(quiz, eq(quizNight.quizId, quiz.id))
+    .where(and(eq(quizNight.id, quizNightId), eq(quizNight.venueId, venueId)));
+  if (!found) return undefined;
+
+  const { status, quizTitle, currentQuestionId } = found;
+  if (currentQuestionId === null) return { status, quizTitle, question: null };
+
+  const questionIds = await listQuestionIds(venueId, quizNightId);
+  const [current] = await db
+    .select({ text: question.text })
+    .from(question)
+    .where(eq(question.id, currentQuestionId));
+  const options = await db
+    .select({
+      id: answerOption.id,
+      text: answerOption.text,
+      isCorrect: answerOption.isCorrect,
+    })
+    .from(answerOption)
+    .where(eq(answerOption.questionId, currentQuestionId))
+    .orderBy(asc(answerOption.position));
+
+  const correctOption = options.find((option) => option.isCorrect);
+  return {
+    status,
+    quizTitle,
+    question: {
+      number: questionIds.indexOf(currentQuestionId) + 1,
+      total: questionIds.length,
+      text: current.text,
+      // isCorrect stays here on the server
+      options: options.map(({ id, text }) => ({ id, text })),
+      correctOptionId:
+        status === "closed" && correctOption ? correctOption.id : null,
+    },
+  };
+}
+
+// For the realtime endpoint, which answers 404 for a quiz night that does not exist.
+// It does not check the venue: the endpoint only sends a signal without data.
+export async function quizNightExists(quizNightId: string) {
+  const [found] = await db
+    .select({ id: quizNight.id })
+    .from(quizNight)
+    .where(eq(quizNight.id, quizNightId));
+  return found !== undefined;
 }
 
 // The questions of the quiz that is played, in the order they are shown. Empty if the

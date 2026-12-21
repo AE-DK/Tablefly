@@ -145,3 +145,26 @@ export const quizNight = pgTable(
       .where(sql`${t.status} <> 'finished'`),
   ],
 );
+
+// A team is one table in one quiz night. The guests never log in: the phone proves
+// which team it belongs to with a random token in a cookie (see lib/db/teams.ts).
+export const team = pgTable(
+  "team",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    quizNightId: uuid("quiz_night_id")
+      .notNull()
+      .references(() => quizNight.id),
+    tableId: uuid("table_id")
+      .notNull()
+      .references(() => venueTable.id),
+    // Starts as the table's name. Only a team name, never a person's name (N3).
+    name: text("name").notNull(),
+    // Only the hash is stored, same reason as for sessions
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  // One team per table per quiz night, enforced by the database so two phones
+  // scanning at the same moment cannot both get in
+  (t) => [unique().on(t.quizNightId, t.tableId)],
+);

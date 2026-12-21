@@ -39,9 +39,12 @@ export function DesignPicker({
   // first visit after activation: the choice can be skipped, and there is no way back yet
   firstTime: boolean;
 }) {
-  const [selected, setSelected] = useState<DesignId>(current);
+  // null = nothing tried on, so the saved design is shown. Keeping "no choice" apart
+  // from a design means a newly saved design can never be overwritten by an old choice.
+  const [tried, setTried] = useState<DesignId | null>(null);
   const [state, action, pending] = useActionState(saveDesign, undefined);
 
+  const selected = tried ?? current;
   const changed = selected !== current;
 
   // Try it on: the whole page gets the chosen design right away. Nothing is saved
@@ -64,8 +67,8 @@ export function DesignPicker({
   // Next keeps a page alive in the background when you leave it. Without this, the
   // unconfirmed choice would still be there when you come back. Leaving discards it.
   useEffect(() => {
-    return () => setSelected(current);
-  }, [current]);
+    return () => setTried(null);
+  }, []);
 
   return (
     <form action={action} className="flex flex-col gap-6">
@@ -93,7 +96,7 @@ export function DesignPicker({
               type="button"
               role="radio"
               aria-checked={isSelected}
-              onClick={() => setSelected(d.id)}
+              onClick={() => setTried(d.id)}
               className={`relative flex flex-col gap-3 rounded-card border-2 p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isSelected ? "border-accent bg-accent/10" : "border-card-border hover:border-field-border"}`}
             >
               {isSelected && (
@@ -149,7 +152,7 @@ export function DesignPicker({
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setSelected(current)}
+              onClick={() => setTried(null)}
             >
               Fortryd
             </Button>

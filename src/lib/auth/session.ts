@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { session, staffUser, venue } from "@/lib/db/schema";
 import { generateToken, hashToken } from "./token";
@@ -58,7 +58,10 @@ export const getCurrentStaffUser = cache(async () => {
     .where(
       and(
         eq(session.tokenHash, hashToken(token)),
-        gt(session.expiresAt, new Date()),
+        // The database reads the clock, not JavaScript: Next refuses new Date() in a
+        // page that is rendered ahead of time (prefetch), which broke every staff page
+        // in production. expires_at is stored as UTC.
+        gt(session.expiresAt, sql`(now() at time zone 'utc')`),
       ),
     );
   return row ?? null;

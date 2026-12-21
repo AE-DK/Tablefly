@@ -14,6 +14,16 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-13 23:00 · Abdulcelil Sekerci · TAB-69 – Rettelse af Indstillinger i produktion
+**Status:** I gang
+**Branch:** TAB-69-fix-settings-redirect
+**Ændret:** To fejl fundet på den rigtige server (tablefly.projekter.tech). (1) Efter "Bekræft for hele stedet" blev stedet i Indstillinger i stedet for at gå til oversigten. Årsagen var `new Date()` i `getCurrentStaffUser` (`src/lib/auth/session.ts`): Next afviser et tidsstempel i en side, der forudgenereres (forhåndshentning), og loggen viste fejlen "unstable value `new Date()` while prerendering" for `/overview`, `/settings`, `/tables` og `/tables/print`. Jeg fandt den præcise linje ved at slå fejlens placering op i det byggede billede. Nu læser databasen uret (`now() at time zone 'utc'`), så siderne kan forudgenereres. (2) Indstillinger viste det gamle design, når man kom tilbage efter at have gemt. Årsagen var vores eget `useEffect([current])` i `design-picker.tsx`: når det gemte design ændrede sig, kørte oprydningen og satte valget tilbage til det gamle. Nu er valget `null`, indtil man prøver et design (`tried ?? current`), så et nyt gemt design aldrig kan overskrives, og oprydningen kører kun, når siden forlades. Ingen nye pakker og ingen skemaændringer.
+**Acceptkriterier:** (rettelse, ingen nye kriterier)
+- [x] Siderne giver ikke længere `new Date()`-fejlen (afprøvet mod produktionsbilledet lokalt med en login-cookie: personalesiderne svarer, en udløbet session afvises, en frisk session accepteres, og loggen har 0 fejl)
+- [ ] Efter gem sendes stedet til oversigten, og Indstillinger viser det gemte design bagefter (kan kun ses i en browser: skal afprøves på tablefly.projekter.tech efter deploy)
+**Til makker:** Intet skal køres. Tidsstempler i sider, der bliver vist (ikke i handlinger), skal komme fra databasen eller stå efter `await connection()`, ellers fejler siden i produktion, men ikke i `npm run dev`.
+**Opfølgning:** Jeg kunne ikke fremprovokere selve forhåndshentningen uden en browser, så sammenhængen mellem fejlen og den manglende omdirigering er en vurdering, ikke bevist. Aktiveringssiden og `verification.ts` bruger `new Date()` i handlinger, og det er ikke et problem.
+
 ## 2026-12-13 21:00 · Abdulcelil Sekerci · TAB-79 – Hosting på Azure-VM med Dokploy og CI/CD (Dockerfile)
 **Status:** I gang
 **Branch:** TAB-79-dockerfile

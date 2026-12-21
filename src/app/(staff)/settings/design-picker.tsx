@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { Button } from "@/components/button";
@@ -42,7 +43,20 @@ export function DesignPicker({
   // null = nothing tried on, so the saved design is shown. Keeping "no choice" apart
   // from a design means a newly saved design can never be overwritten by an old choice.
   const [tried, setTried] = useState<DesignId | null>(null);
-  const [state, action, pending] = useActionState(saveDesign, undefined);
+  const router = useRouter();
+  const [state, action, saving] = useActionState(saveDesign, undefined);
+  const [skipState, skip, skipping] = useActionState(skipDesign, undefined);
+  const pending = saving || skipping;
+
+  // Once saved, go to the overview. The page does it itself instead of the server action
+  // redirecting, because the redirect did not always take effect in the browser
+  // (after logging in, the router still held an old answer for /overview).
+  useEffect(() => {
+    if (state && "saved" in state) router.push("/overview");
+  }, [state, router]);
+  useEffect(() => {
+    if (skipState && "saved" in skipState) router.push("/overview");
+  }, [skipState, router]);
 
   const selected = tried ?? current;
   const changed = selected !== current;
@@ -138,7 +152,7 @@ export function DesignPicker({
         })}
       </div>
 
-      {state?.error && <Notice tone="error">{state.error}</Notice>}
+      {state && "error" in state && <Notice tone="error">{state.error}</Notice>}
 
       {/* Stays at the bottom of the screen, so the choice can be confirmed from anywhere */}
       <div className="sticky bottom-3 flex flex-col gap-3 rounded-card border border-card-border bg-card p-3 shadow-card sm:flex-row sm:items-center sm:justify-between">
@@ -158,7 +172,7 @@ export function DesignPicker({
             </Button>
           )}
           {firstTime && (
-            <Button variant="secondary" formAction={skipDesign} formNoValidate>
+            <Button variant="secondary" formAction={skip} formNoValidate>
               Spring over
             </Button>
           )}

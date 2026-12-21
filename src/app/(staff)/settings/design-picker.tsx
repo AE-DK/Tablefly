@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { Button } from "@/components/button";
@@ -43,23 +42,24 @@ export function DesignPicker({
   // null = nothing tried on, so the saved design is shown. Keeping "no choice" apart
   // from a design means a newly saved design can never be overwritten by an old choice.
   const [tried, setTried] = useState<DesignId | null>(null);
-  const router = useRouter();
   const [state, action, saving] = useActionState(saveDesign, undefined);
   const [skipState, skip, skipping] = useActionState(skipDesign, undefined);
   const pending = saving || skipping;
 
-  // Once saved, go to the overview. The page does it itself instead of the server action
-  // redirecting, because the redirect did not always take effect in the browser
-  // (after logging in, the router still held an old answer for /overview).
-  useEffect(() => {
-    if (state && "saved" in state) router.push("/overview");
-  }, [state, router]);
-  useEffect(() => {
-    if (skipState && "saved" in skipState) router.push("/overview");
-  }, [skipState, router]);
-
   const selected = tried ?? current;
   const changed = selected !== current;
+
+  // Once saved, go to the overview. The page does it itself instead of the server action
+  // redirecting, and it loads the page afresh (not through the router): after logging in,
+  // the router still held an old answer for /overview ("choose a design first") and used
+  // it, so the user stayed here. A fresh load also drops this page, so it is not kept
+  // alive in the background with an old "saved" result.
+  useEffect(() => {
+    if ([state, skipState].some((result) => result && "saved" in result)) {
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a fresh load on purpose, see above
+      window.location.href = "/overview";
+    }
+  }, [state, skipState]);
 
   // Try it on: the whole page gets the chosen design right away. Nothing is saved
   // until the venue confirms. The variables are set on <html> and removed again when

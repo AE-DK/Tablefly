@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { requireStaffUser } from "@/lib/auth/session";
 import { setDesignIfUnset, setVenueDesign } from "@/lib/db/venue";
 import { DEFAULT_DESIGN, isDesignId } from "@/lib/designs";
 
-export type SaveDesignState = { error: string } | undefined;
+// The page sends the user on to the overview itself when it sees "saved" (see design-picker.tsx)
+export type SaveDesignState = { error: string } | { saved: true } | undefined;
 
 export async function saveDesign(
   _prev: SaveDesignState,
@@ -21,13 +21,13 @@ export async function saveDesign(
   await setVenueDesign(user.venueId, design);
   // The layout puts the design on every staff page, so it must be rendered again
   revalidatePath("/", "layout");
-  redirect("/overview");
+  return { saved: true };
 }
 
 // "Spring over" on the first visit: the venue keeps the default design
-export async function skipDesign() {
+export async function skipDesign(): Promise<SaveDesignState> {
   const user = await requireStaffUser();
   await setDesignIfUnset(user.venueId, DEFAULT_DESIGN);
   revalidatePath("/", "layout");
-  redirect("/overview");
+  return { saved: true };
 }

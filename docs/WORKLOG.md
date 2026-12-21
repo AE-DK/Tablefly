@@ -14,6 +14,18 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-22 00:10 · Abdulcelil Sekerci · TAB-69 – Indstillinger sender stedet videre til oversigten
+**Status:** I gang
+**Branch:** TAB-69-fix-settings-navigation
+**Ændret:** Efter "Bekræft for hele stedet" blev stedet i Indstillinger på den rigtige server, selvom designet blev gemt. Serveren svarede med `x-action-redirect: /overview`, men browseren fulgte den ikke, når man kom fra login (loginhandlingen sender til `/overview`, som sender videre til `/settings`, og routeren beholdt et gammelt svar for `/overview`). Fejlen opstod kun i den fulde rækkefølge: opret konto, aktivér, log ind, vælg design, bekræft. Når jeg startede direkte på siden, virkede det. Nu returnerer `saveDesign` og `skipDesign` `{ saved: true }` i stedet for at kalde `redirect`, og `design-picker.tsx` sender selv stedet til `/overview` med `router.push`, når det ser "saved". "Spring over" bruger nu sin egen `useActionState`. Ingen nye pakker og ingen skemaændringer.
+**Acceptkriterier:** (rettelse, ingen nye kriterier)
+- [x] Efter "Bekræft for hele stedet" ender stedet på oversigten (afprøvet i Chrome mod produktionsbilledet: opret konto, aktivér via mail, log ind, vælg design, bekræft. Det gamle billede blev i Indstillinger, det nye gik til `/overview`)
+- [x] "Spring over" på første besøg ender på oversigten (samme afprøvning)
+- [x] Skifter man design senere og åbner Indstillinger igen, er det nye design valgt (afprøvet)
+- [ ] Skal bekræftes på tablefly.projekter.tech efter deploy (bag Cloudflare)
+**Til makker:** Intet skal køres. Bruger du `redirect()` i en handling lige efter et login, så vær opmærksom på, at routeren kan beholde et gammelt svar. Lad siden selv navigere med `router.push`, når handlingen svarer.
+**Opfølgning:** Test af hele flowet (opret konto til svar) bør laves i en rigtig browser, før noget andet deployes, fordi fejlen ikke viste sig, når jeg testede enkeltdele.
+
 ## 2026-12-21 22:30 · Abdulcelil Sekerci · TAB-69 – Rettelse af Indstillinger i produktion
 **Status:** I gang
 **Branch:** TAB-69-fix-settings-redirect

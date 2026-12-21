@@ -1,0 +1,223 @@
+import { and, asc, count, desc, eq, max, ne } from "drizzle-orm";
+import type { QuestionInput } from "@/lib/quiz/validate-question";
+import { db } from "./index";
+import { answerOption, question, quiz, quizNight } from "./schema";
+
+// The type of the "tx" object that db.transaction() gives us
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// What we answer when somebody wants to change the questions of a quiz:
+// "not-found": the quiz or question does not exist or belongs to another venue
+// "locked": the quiz is being played right now, so its questions cannot change
+// otherwise the change is allowed, and we give the id of the quiz
+export type QuestionChangeResult =
+  | "not-found"
+  | "locked"
+  | { quizId: string };
+
+export function listQuizzes(venueId: string) {
+  return db
+    .select({
+      id: quiz.id,
+      title: quiz.title,
+      questionCount: count(question.id),
+    })
+    .from(quiz)
+    // Left join, so a quiz without questions is also in the list
+    .leftJoin(question, eq(question.quizId, quiz.id))
+    .where(eq(quiz.venueId, venueId))
+    .groupBy(quiz.id)
+    .orderBy(desc(quiz.createdAt));
+}
+
+export async function createQuiz(venueId: string, title: string) {
+  const [created] = await db
+    .insert(quiz)
+    .values({ venueId, title })
+    .returning({ id: quiz.id });
+  return created.id;
+}
+
+// Returns undefined if the quiz does not exist or belongs to another venue
+export async function getQuiz(venueId: string, quizId: string) {
+  const [found] = await db
+    .select({ id: quiz.id, title: quiz.title })
+    .from(quiz)
+    .where(and(eq(quiz.id, quizId), eq(quiz.venueId, venueId)));
+  if (!found) return undefined;
+
+  const questions = await db
+    .select({ id: question.id, text: question.text })
+    .from(question)
+    .where(eq(question.quizId, quizId))
+    .orderBy(asc(question.position));
+
+  const options = await db
+    .select({
+      id: answerOption.id,
+      questionId: answerOption.questionId,
+      text: answerOption.text,
+      isCorrect: answerOption.isCorrect,
+    })
+    .from(answerOption)
+    .innerJoin(question, eq(answerOption.questionId, question.id))
+    .where(eq(question.quizId, quizId))
+    .orderBy(asc(answerOption.position));
+
+  return {
+    ...found,
+    questions: questions.map((q) => ({
+      ...q,
+      options: options.filter((o) => o.questionId === q.id),
+    })),
+  };
+}
+
+// Returns false if the quiz does not exist or belongs to another venue
+export async function renameQuiz(
+  venueId: string,
+  quizId: string,
+  title: string,
+) {
+  const updated = await db
+    .update(quiz)
+    .set({ title, updatedAt: new Date() })
+    .where(and(eq(quiz.id, quizId), eq(quiz.venueId, venueId)))
+    .returning({ id: quiz.id });
+  return updated.length > 0;
+}
+
+// Adds a question written by the quizmaster at the end of the quiz
+export async function addQuestion(
+  venueId: string,
+  quizId: string,
+  input: QuestionInput,
+): Promise<QuestionChangeResult> {
+  return db.transaction(async (tx) => {
+    const result = await prepareQuestionChange(tx, venueId, quizId);
+    if (result === "not-found" || result === "locked") return result;
+
+    const [last] = await tx
+      .select({ position: max(question.position) })
+      .from(question)
+      .where(eq(question.quizId, quizId));
+
+    const [created] = await tx
+      .insert(question)
+      .values({
+        quizId,
+        text: input.text,
+        // max() is null when the quiz has no questions yet
+        position: last.position === null ? 0 : last.position + 1,
+        // The quizmaster wrote it, so there is nothing to approve
+        source: "manual",
+        status: "approved",
+      })
+      .returning({ id: question.id });
+
+    await tx.insert(answerOption).values(
+      input.options.map((option, position) => ({
+        questionId: created.id,
+        text: option.text,
+        position,
+        isCorrect: option.isCorrect,
+      })),
+    );
+    return result;
+  });
+}
+
+export async function updateQuestion(
+  venueId: string,
+  questionId: string,
+  input: QuestionInput,
+): Promise<QuestionChangeResult> {
+  return db.transaction(async (tx) => {
+    const quizId = await findQuizOfQuestion(tx, questionId);
+    if (!quizId) return "not-found";
+    const result = await prepareQuestionChange(tx, venueId, quizId);
+    if (result === "not-found" || result === "locked") return result;
+
+    await tx
+      .update(question)
+      .set({ text: input.text })
+      .where(eq(question.id, questionId));
+
+    // Make all four options wrong before we mark the correct one. Otherwise there
+    // could be two correct answers for a moment, and the unique index rejects that.
+    await tx
+      .update(answerOption)
+      .set({ isCorrect: false })
+      .where(eq(answerOption.questionId, questionId));
+
+    // Update the rows instead of replacing them, so the ids stay the same:
+    // the teams' answers will point at them
+    for (const [position, option] of input.options.entries()) {
+      await tx
+        .update(answerOption)
+        .set({ text: option.text, isCorrect: option.isCorrect })
+        .where(
+          and(
+            eq(answerOption.questionId, questionId),
+            eq(answerOption.position, position),
+          ),
+        );
+    }
+    return result;
+  });
+}
+
+// The answer options are deleted with the question (cascade in the schema)
+export async function deleteQuestion(
+  venueId: string,
+  questionId: string,
+): Promise<QuestionChangeResult> {
+  return db.transaction(async (tx) => {
+    const quizId = await findQuizOfQuestion(tx, questionId);
+    if (!quizId) return "not-found";
+    const result = await prepareQuestionChange(tx, venueId, quizId);
+    if (result === "not-found" || result === "locked") return result;
+
+    await tx.delete(question).where(eq(question.id, questionId));
+    return result;
+  });
+}
+
+// Every change to the questions of a quiz starts here. "for update" locks the quiz row
+// until the transaction is done, and that does two jobs:
+// - two questions added at the same time cannot get the same position
+// - createQuizNight locks the same row, so a quiz night cannot start while we are
+//   changing a question
+async function prepareQuestionChange(
+  tx: Transaction,
+  venueId: string,
+  quizId: string,
+): Promise<QuestionChangeResult> {
+  const [owned] = await tx
+    .select({ id: quiz.id })
+    .from(quiz)
+    .where(and(eq(quiz.id, quizId), eq(quiz.venueId, venueId)))
+    .for("update");
+  if (!owned) return "not-found";
+
+  const [activeQuizNight] = await tx
+    .select({ id: quizNight.id })
+    .from(quizNight)
+    .where(and(eq(quizNight.quizId, quizId), ne(quizNight.status, "finished")));
+  if (activeQuizNight) return "locked";
+
+  await tx
+    .update(quiz)
+    .set({ updatedAt: new Date() })
+    .where(eq(quiz.id, quizId));
+  return { quizId };
+}
+
+// Does not check the venue: prepareQuestionChange does that for the quiz we find
+async function findQuizOfQuestion(tx: Transaction, questionId: string) {
+  const [found] = await tx
+    .select({ quizId: question.quizId })
+    .from(question)
+    .where(eq(question.id, questionId));
+  return found?.quizId;
+}

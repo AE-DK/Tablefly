@@ -1,8 +1,12 @@
+import { sql } from "drizzle-orm";
 import {
+  boolean,
+  integer,
   pgTable,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -59,4 +63,85 @@ export const venueTable = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [unique().on(t.venueId, t.name)],
+);
+
+export const quiz = pgTable("quiz", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  venueId: uuid("venue_id")
+    .notNull()
+    .references(() => venue.id),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const question = pgTable("question", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  quizId: uuid("quiz_id")
+    .notNull()
+    .references(() => quiz.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  // Only used for sorting: deleting a question leaves a gap in the numbers
+  position: integer("position").notNull(),
+  // No defaults: the code must always say where a question comes from
+  status: text("status", { enum: ["draft", "approved"] }).notNull(),
+  source: text("source", { enum: ["manual", "ai"] }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const answerOption = pgTable(
+  "answer_option",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => question.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    // 0-3, the order the options are shown in
+    position: integer("position").notNull(),
+    isCorrect: boolean("is_correct").notNull(),
+  },
+  (t) => [
+    unique().on(t.questionId, t.position),
+    // Covers only the correct options, so a question can never have two of them
+    uniqueIndex("answer_option_one_correct")
+      .on(t.questionId)
+      .where(sql`${t.isCorrect}`),
+    // Needed by the future answer table: its composite foreign key
+    // (answer_option_id, question_id) must point at a unique key (see CLAUDE.md)
+    unique().on(t.id, t.questionId),
+  ],
+);
+
+// One row is one time a quiz is played
+export const quizNight = pgTable(
+  "quiz_night",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Could be found through the quiz, but here we can look up the venue's active
+    // quiz night directly, for example when a table scans its QR code
+    venueId: uuid("venue_id")
+      .notNull()
+      .references(() => venue.id),
+    quizId: uuid("quiz_id")
+      .notNull()
+      .references(() => quiz.id),
+    // lobby -> open <-> closed -> finished (see quiz-nights.ts)
+    status: text("status", {
+      enum: ["lobby", "open", "closed", "finished"],
+    }).notNull(),
+    // Only set while a question is shown, so null in lobby and finished
+    currentQuestionId: uuid("current_question_id").references(
+      () => question.id,
+      { onDelete: "set null" },
+    ),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    // Covers only the quiz nights that are not finished, so a venue can have many
+    // old ones but never two active. A QR code then always leads to exactly one.
+    uniqueIndex("quiz_night_one_active")
+      .on(t.venueId)
+      .where(sql`${t.status} <> 'finished'`),
+  ],
 );

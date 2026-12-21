@@ -14,7 +14,7 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
-## 2026-12-13 23:00 · Abdulcelil Sekerci · TAB-69 – Rettelse af Indstillinger i produktion
+## 2026-12-21 22:30 · Abdulcelil Sekerci · TAB-69 – Rettelse af Indstillinger i produktion
 **Status:** I gang
 **Branch:** TAB-69-fix-settings-redirect
 **Ændret:** To fejl fundet på den rigtige server (tablefly.projekter.tech). (1) Efter "Bekræft for hele stedet" blev stedet i Indstillinger i stedet for at gå til oversigten. Årsagen var `new Date()` i `getCurrentStaffUser` (`src/lib/auth/session.ts`): Next afviser et tidsstempel i en side, der forudgenereres (forhåndshentning), og loggen viste fejlen "unstable value `new Date()` while prerendering" for `/overview`, `/settings`, `/tables` og `/tables/print`. Jeg fandt den præcise linje ved at slå fejlens placering op i det byggede billede. Nu læser databasen uret (`now() at time zone 'utc'`), så siderne kan forudgenereres. (2) Indstillinger viste det gamle design, når man kom tilbage efter at have gemt. Årsagen var vores eget `useEffect([current])` i `design-picker.tsx`: når det gemte design ændrede sig, kørte oprydningen og satte valget tilbage til det gamle. Nu er valget `null`, indtil man prøver et design (`tried ?? current`), så et nyt gemt design aldrig kan overskrives, og oprydningen kører kun, når siden forlades. Ingen nye pakker og ingen skemaændringer.
@@ -23,6 +23,65 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 - [ ] Efter gem sendes stedet til oversigten, og Indstillinger viser det gemte design bagefter (kan kun ses i en browser: skal afprøves på tablefly.projekter.tech efter deploy)
 **Til makker:** Intet skal køres. Tidsstempler i sider, der bliver vist (ikke i handlinger), skal komme fra databasen eller stå efter `await connection()`, ellers fejler siden i produktion, men ikke i `npm run dev`.
 **Opfølgning:** Jeg kunne ikke fremprovokere selve forhåndshentningen uden en browser, så sammenhængen mellem fejlen og den manglende omdirigering er en vurdering, ikke bevist. Aktiveringssiden og `verification.ts` bruger `new Date()` i handlinger, og det er ikke et problem.
+
+
+## 2026-12-21 00:30 · Enes · TAB-15 – Alle følger quizzen i realtid (del 1: realtid og storskærm)
+**Status:** I gang
+**Branch:** TAB-15-realtime-screen
+**Ændret:** Realtid i `src/lib/realtime`: `publish` og `subscribe` (`channels.ts`) med én kanal pr. quizaften i hukommelsen, klient-hooket `useQuizNightEvents` og komponenten `<LiveRefresh>`. SSE-endepunktet `/api/events/[quizNightId]` sender kun signalet `data: changed` og ingen data, plus `: ping` hvert 25. sekund. De fire overgange i `quiz-nights.ts` kalder `publish`, når rækken blev ændret. Ny storskærm `/screen/[quizNightId]` (TAB-48, del 1) med stedets design og `getQuizNightForScreen`, som kun giver det rigtige svar i `closed`. Styringssiden følger med i realtid og har fået "Åbn storskærm". Knappen "Luk for svar" hedder nu "Vis svar" og har en hjælpetekst om, at holdene ikke kan svare længere, og at det rigtige svar vises på storskærmen. Det er stadig den knap, der opfylder TAB-45 (lukke for svar), og den kalder stadig `closeAnswers`. Den har fået et nyt navn, fordi det samme klik nu også viser svaret for hele rummet, og det er det, quizmasteren tænker på. Statusteksten i `closed` hedder derfor "Svaret vises". `docs/ARKITEKTUR.md` har fået beslutning 20. Ingen migration og ingen nye pakker. Afprøvet med curl og et Node-script mod dev-serveren og produktionsbuildet (signal 7–20 ms efter klik, SSE ikke gzippet, intet rigtigt svar i `open`, et andet sted og logget ud afvist) og i browseren, også med genstart af serveren midt i en quiz.
+**Acceptkriterier:**
+- [ ] Spørgsmål, svarstatus og stilling opdateres i realtid hos quizmasteren, ved bordene og på storskærmen: delvist. Spørgsmål og status opdateres hos quizmasteren og på storskærmen. Bordene mangler (TAB-47, Abdul, byggestenene er klar), og svarstatus og stilling kræver `team` og `answer` (del 2)
+- [ ] Et afgivet svar vises hos quizmasteren inden for ét sekund (N6): venter på TAB-13. Et signal når frem 7–20 ms efter et klik lokalt, men et svar fra et hold kan ikke måles endnu
+**Til makker:**
+- `CLAUDE.md` har i et separat commit i denne pull request fået tre nye afsnit: "Fordeling: hvem ejer hvad", "Hvor vores dele mødes" og "Migrationer". Det er den fordeling, vi har aftalt, så din Claude kender den også. Læs dem.
+- TAB-47: Sæt `<LiveRefresh quizNightId={...} />` (fra `src/lib/realtime/live-refresh.tsx`) på holdets side. Så henter siden sig selv igen ved hver ændring og når forbindelsen kommer tilbage, hvilket også hjælper TAB-17. Vis den ikke, når quizaftenen er `finished`, så lukker forbindelsen.
+- Kald `publish(quizNightId)` (fra `src/lib/realtime/channels.ts`), når et hold kommer ind (TAB-12 og TAB-16), og når et svar er gemt (TAB-13). Kald den kun, når noget faktisk blev gemt.
+- `quizNightId` skal komme fra holdet, som er fundet med cookien, aldrig fra klienten.
+- Endepunktet `/api/events/[quizNightId]` kræver ikke login, så holdets telefon kan lytte. Det er sikkert, fordi signalet ikke indeholder data (beslutning 20).
+- TAB-55: Storskærmen i `src/app/screen/[quizNightId]/page.tsx` har en kommentar, hvor din komponent med stedets navn og logo skal ind. Jeg sætter den på, når den findes.
+- Storskærmen bruger `<DesignStyle>`, så TAB-78 er opfyldt for den.
+**Opfølgning:**
+- Del 2 af TAB-15, når TAB-13 er merget: stillingen, holdene i lobbyen, hvem der har svaret (TAB-46) og målingen af N6.
+- Navn og logo på storskærmen (TAB-55, Abdul).
+- Flere instanser kræver, at realtid flyttes til Redis eller Postgres `LISTEN/NOTIFY` (kun `channels.ts` skal ændres). Det er ikke med, jf. beslutning 1 og 16.
+- Heartbeat og genåbning efter 502 er ikke afprøvet bag Cloudflare og Traefik. Det bør prøves, når appen er deployet.
+
+## 2026-12-19 22:45 · Enes · TAB-14 – Som quizmaster vil jeg kunne styre quizzen
+**Status:** I gang
+**Branch:** TAB-14-quiz-control
+**Ændret:** Tabellen `quiz_night` (migration `0006`). `src/lib/db/quiz-nights.ts` har én funktion pr. overgang og to funktioner til holdenes side. Styringssiden `/quiz-nights/[quizNightId]` med Server Actions. "Start en quizaften" på quizsiden og "Quizaften i gang" øverst på `/quizzes`. Spørgsmål kan ikke ændres, mens quizzen spilles, men titlen kan. `docs/ARKITEKTUR.md` har fået beslutning 19. Ingen nye pakker. Afprøvet med midlertidige scripts mod databasen, også med samtidige klik, og i Chrome i 390 px bredde mod dev-serveren og produktionsbuildet.
+**Acceptkriterier:**
+- [x] Quizmasteren kan starte quizzen (TAB-43)
+- [x] Quizmasteren kan vise næste spørgsmål (TAB-44)
+- [x] Quizmasteren kan lukke for svar (TAB-45)
+- [ ] Quizmasteren kan se, hvilke hold der har svaret (TAB-46): venter på `team` og `answer` (TAB-12, TAB-13) og laves sammen med TAB-15
+**Til makker:**
+- Kør `npm run db:migrate`, der er en ny tabel `quiz_night`. Hent `main`, før du laver din næste migration, ellers får vi begge nummer `0006`.
+- Status er `lobby` (holdene kan komme ind, intet spørgsmål), `open` (der kan svares), `closed` (lukket for svar) eller `finished` (slut).
+- Et sted har højst én aktiv quizaften, altså én, der ikke er `finished`. Databasen sikrer det.
+- TAB-12: `findActiveQuizNight(venueId)` i `src/lib/db/quiz-nights.ts` giver den quizaften, holdet skal oprettes i, eller `undefined`. Find `venueId` ud fra bordets token. `findTableByToken` returnerer det ikke i dag.
+- TAB-12 og TAB-13: `getQuizNightForTeams(quizNightId)` giver status og det aktuelle spørgsmål uden det rigtige svar. Tag kun imod et svar, når status er `open`, og svaret gælder `currentQuestion.id`. Funktionen tjekker ikke stedet, så id'et skal komme fra holdet, du finder med cookien, og aldrig fra klienten.
+- Dit `team` skal have en fremmednøgle til `quiz_night`.
+**Opfølgning:**
+- Realtid og storskærm (TAB-15). Overgangene har en kommentar, hvor den nye tilstand skal sendes ud. Indtil da opdaterer styringssiden sig ikke selv, hvis noget ændres i en anden fane.
+- Tjek, at alle spørgsmål er godkendt, før en quizaften kan oprettes (TAB-35 under TAB-10). Det hører til i `createQuizNight`.
+- Når en quizaften er slut, kan spørgsmålene rettes og slettes igen. Det kan ændre gamle resultater, så vi skal tage stilling til det, når `answer` laves (TAB-13).
+
+## 2026-12-19 15:45 · Enes · TAB-8 – Som quizmaster vil jeg kunne lave min egen quiz
+**Status:** Færdig
+**Branch:** TAB-8-quiz-editor
+**Ændret:** Tabellerne `quiz`, `question` og `answer_option` (migration `0005`). `src/lib/quiz/validate-question.ts` er den fælles regel for et gyldigt spørgsmål, og `src/lib/db/quizzes.ts` har databasefunktionerne, som alle filtrerer på stedet. Nye sider under `/quizzes`: liste og opret, ret quiz, nyt spørgsmål og ret/slet spørgsmål, med Server Actions i `src/app/(staff)/quizzes/actions.ts`. `reset-on-visit.tsx` starter formularerne forfra ved hvert besøg, fordi `cacheComponents` ellers viser gamle værdier. `docs/ARKITEKTUR.md` har fået beslutning 18. Ingen nye pakker. Afprøvet i Chrome i 390 px bredde, både mod dev-serveren og produktionsbuildet.
+**Acceptkriterier:**
+- [x] Quizmasteren kan oprette en ny quiz og tilføje spørgsmål (TAB-28)
+- [x] Hvert spørgsmål har fire svarmuligheder og ét rigtigt svar (TAB-29): tjekkes på serveren, og databasen afviser to rigtige svar
+- [x] Quizmasteren kan rette i quizzen og gemme den (TAB-30)
+**Til makker:** Kør `npm run db:migrate`, der er tre nye tabeller. Den unikke nøgle på `answer_option` (`id`, `question_id`) er klar til den sammensatte fremmednøgle i din `answer`. Jeg har tilføjet linket "Quizzer" i `src/app/(staff)/overview/page.tsx` (kun importen af ikonet og linket). N4 er nu også afprøvet for quizzer: et andet sted kan hverken se eller ændre dem (TAB-6/TAB-24).
+**Opfølgning:**
+- Slette en hel quiz, ændre rækkefølgen af spørgsmål og runder (TAB-21). AI-udkast og godkendelse (TAB-9, TAB-10, TAB-11).
+- En quiz, der er spillet eller i gang, bør nok låses for ændringer, når quizaftener findes (TAB-14).
+- Next logger "unstable value `new Date()`" på alle sider med login, både i dev og i produktionens serverlog. Det kommer fra `getCurrentStaffUser` i `src/lib/auth/session.ts`. Siderne virker.
+- `npm install` melder 6 sårbarheder: 1 kritisk (`cross-spawn`), 4 moderate (`esbuild` via `drizzle-kit`) og 1 lav (`minimatch`). De er ikke rettet her.
+- `package-lock.json` på `main` mangler `engines` fra `package.json`, så `npm install` ændrer filen hos alle.
 
 ## 2026-12-13 21:00 · Abdulcelil Sekerci · TAB-79 – Hosting på Azure-VM med Dokploy og CI/CD (Dockerfile)
 **Status:** I gang

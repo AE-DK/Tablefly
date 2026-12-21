@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  foreignKey,
   integer,
   pgTable,
   text,
@@ -174,5 +175,34 @@ export const team = pgTable(
       t.quizNightId,
       sql`lower(${t.name})`,
     ),
+  ],
+);
+
+// A team's answer to one question: one row per team per question, never changed
+export const answer = pgTable(
+  "answer",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => team.id),
+    // Deleting a question (quiz editor) also deletes the answers to it, as it already
+    // deletes the options
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => question.id, { onDelete: "cascade" }),
+    answerOptionId: uuid("answer_option_id").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    // The second answer to the same question is refused by the database, so two
+    // taps at the same moment cannot give two answers (K8)
+    unique().on(t.teamId, t.questionId),
+    // The option must belong to the question: this key points at the unique key
+    // (id, question_id) on answer_option
+    foreignKey({
+      columns: [t.answerOptionId, t.questionId],
+      foreignColumns: [answerOption.id, answerOption.questionId],
+    }).onDelete("cascade"),
   ],
 );

@@ -14,6 +14,20 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-22 02:00 · Abdulcelil Sekerci · TAB-12 – Hold deltager ved at scanne QR-koden
+**Status:** I gang
+**Branch:** TAB-12-join-via-qr
+**Ændret:** Ny tabel `team` (migration `0007`): ét hold pr. bord pr. quizaften (unik nøgle), `name` (starter som bordets navn), og `token_hash` (hash af cookie-nøglen). `src/lib/db/teams.ts`: `createTeam`, `findTeamByToken`, `tableHasTeam`. `findTableByToken` giver nu også `tableId` og `venueId` (kun til serveren). På `/play/[token]`: uden aktiv quizaften står der, at der ingen quiz er i gang. Ellers kan holdet trykke "Kom med i quizzen", og serverhandlingen `joinQuiz` finder bordet ud fra QR-nøglen og quizaftenen ud fra bordets sted (`findActiveQuizNight`), laver holdet, lægger en `httpOnly`-cookie og kalder `publish(quizNightId)`. Har telefonen et hold i den aktive quizaften ved det bord, vises holdet og `<LiveRefresh>`. Er bordet allerede med fra en anden telefon, står der det. Beslutning 21 i `ARKITEKTUR.md`. Ingen nye pakker. Holdets knap er et tryk og ikke en GET, så en forhåndshentning af linket ikke kan oprette hold.
+**Acceptkriterier:**
+- [x] Holdet kommer med i quizzen ved at scanne bordets QR-kode (afprøvet i Chrome mod produktionsbilledet med to telefon-profiler: uden quizaften, med quizaften, tryk, genindlæsning, anden telefon ved samme bord, andet bord, ugyldig nøgle)
+- [ ] Det virker i browseren på en almindelig smartphone, uden app (N1): afprøvet i Chromes telefonvisning (390 px, ingen vandret rulning, knap på 44 px), men ikke på en rigtig telefon. Skal afprøves på tablefly.projekter.tech
+- [x] Holdet skal ikke oprette en profil eller opgive personoplysninger (N3): kun et tilfældigt token og bordets navn gemmes
+**Til makker:** Migration `0007` skal køres (`npm run db:migrate`). `team` findes nu, så svarstatus og stilling kan læse fra den. Siden følger quizaften med `<LiveRefresh>`, og holdets spørgsmål kommer i TAB-47.
+**Opfølgning:**
+- TAB-17: hører en telefon ikke til holdet (mistet cookie, ny telefon), kan den ikke komme med igen. I dag står der bare, at bordet er med.
+- TAB-16: holdet vælger sit navn (i dag bordets navn). TAB-47: holdet ser spørgsmålet. TAB-13: svar.
+- Uden aktiv quizaften opdateres siden ikke af sig selv, når quizzen oprettes. Gæsten skal genindlæse eller scanne igen.
+
 ## 2026-12-22 01:00 · Abdulcelil Sekerci · TAB-69 – Indstillinger virker efter "Spring over" og bekræft
 **Status:** I gang
 **Branch:** TAB-69-fix-settings-link

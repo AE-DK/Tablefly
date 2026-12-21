@@ -26,11 +26,13 @@ export async function createTable(venueId: string, name: string) {
   return inserted.length > 0;
 }
 
-// Used by the guests' QR page. The token alone identifies the table, so we
-// return only what the guest needs to see: the names and the venue's design.
+// Used by the guests' QR page. The token alone identifies the table. The ids are
+// for the server only: they must never be sent on to the browser.
 export async function findTableByToken(qrToken: string) {
   const [row] = await db
     .select({
+      tableId: venueTable.id,
+      venueId: venue.id,
       tableName: venueTable.name,
       venueName: venue.name,
       venueDesign: venue.design,

@@ -4,8 +4,9 @@ import { db } from "./index";
 import { team } from "./schema";
 
 // Creates the team of a table in a quiz night and returns the token the phone must
-// keep in a cookie. Returns undefined if the table already has a team in this quiz
-// night, which also covers two phones scanning at the same moment.
+// keep in a cookie. Returns undefined if nothing was created: either the table
+// already has a team in this quiz night (also when two phones tap at the same moment)
+// or another team has taken the name. The caller tells the two apart with tableHasTeam.
 export async function createTeam(
   quizNightId: string,
   tableId: string,
@@ -15,7 +16,8 @@ export async function createTeam(
   const inserted = await db
     .insert(team)
     .values({ quizNightId, tableId, name, tokenHash: hashToken(token) })
-    .onConflictDoNothing({ target: [team.quizNightId, team.tableId] })
+    // No target: both unique rules (table and name) must lead to "nothing created"
+    .onConflictDoNothing()
     .returning({ id: team.id });
   return inserted.length > 0 ? token : undefined;
 }

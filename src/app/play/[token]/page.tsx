@@ -94,8 +94,7 @@ async function TableWelcome({
           ) : (
             <>
               <p className="text-muted">
-                Tryk på knappen for at deltage som hold. I skal hverken oprette
-                en profil eller skrive navne.
+                Vælg et holdnavn og kom med. I skal ikke oprette en profil.
               </p>
               <JoinForm token={token} />
             </>

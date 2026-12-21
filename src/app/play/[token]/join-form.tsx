@@ -1,23 +1,32 @@
 "use client";
 
-import { useFormStatus } from "react-dom";
+import { useActionState } from "react";
 import { Button } from "@/components/button";
+import { Field } from "@/components/field";
+import { TEAM_NAME_MAX } from "@/lib/team-name";
 import { joinQuiz } from "./actions";
 
-function JoinButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button disabled={pending} className="w-full">
-      {pending ? "Kommer med..." : "Kom med i quizzen"}
-    </Button>
-  );
-}
-
 export function JoinForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState(joinQuiz, undefined);
   return (
-    <form action={joinQuiz}>
+    <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="token" value={token} />
-      <JoinButton />
+      <Field
+        label="Holdnavn"
+        name="name"
+        required
+        maxLength={TEAM_NAME_MAX}
+        autoComplete="off"
+        // The form is reset after each submit, so the typed name is put back
+        defaultValue={state?.name}
+        error={state?.error}
+      />
+      <p className="text-sm text-muted">
+        Find på et navn til holdet. Skriv ikke jeres rigtige navne.
+      </p>
+      <Button disabled={pending} className="w-full">
+        {pending ? "Kommer med..." : "Kom med i quizzen"}
+      </Button>
     </form>
   );
 }

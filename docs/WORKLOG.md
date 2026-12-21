@@ -14,13 +14,26 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
-## 2026-12-22 02:00 · Abdulcelil Sekerci · TAB-12 – Hold deltager ved at scanne QR-koden
+## 2026-12-22 03:00 · Abdulcelil Sekerci · TAB-16 – Holdet vælger et holdnavn
 **Status:** I gang
+**Branch:** TAB-16-team-name
+**Ændret:** Holdet skriver sit holdnavn i "Kom med"-trinnet på `/play/[token]` (feltet `Field`, `JoinForm` bruger nu `useActionState`). `src/lib/team-name.ts` (`parseTeamName`) tjekker navnet på serveren: 2 til 30 tegn efter at mellemrum er samlet, og ingen kontroltegn. Æ, ø og å er tilladt. Er navnet ugyldigt, eller har et andet hold i samme quizaften det allerede, står der en fejl, og det skrevne står stadig i feltet. Migration `0008`: unikt indeks på (`quiz_night_id`, `lower(name)`), så to hold ikke ser ens ud i stillingen, uanset store og små bogstaver. `createTeam` bruger `onConflictDoNothing()` uden mål, og handlingen skelner bagefter med `tableHasTeam` mellem "bordet er med" og "navnet er taget". I stedet for bordets navn er holdnavnet nu det, holdet har skrevet. Ingen nye pakker.
+**Acceptkriterier:**
+- [x] Holdet kan selv skrive sit holdnavn (afprøvet i Chrome mod produktionsbilledet med to telefon-profiler: tomt navn, ét tegn, gyldigt navn med flere mellemrum og æ/ø, samme navn med andre bogstaver afvises, andet navn accepteres, genindlæsning)
+- [x] Holdnavnet kræver ingen personoplysninger (N3): feltet beder om et opfundet navn, og kun navnet gemmes. Serveren kan ikke afgøre, om et navn er en persons navn, så det er en opfordring og ikke et tjek
+**Til makker:** Migration `0008` skal køres (`npm run db:migrate`). `team.name` er nu holdets eget navn og kan vises på storskærmen og i stillingen (TAB-50). Navnet kan komme fra en hvilken som helst telefon ved bordet, og det kommer ud på storskærmen uden filtrering.
+**Opfølgning:**
+- Holdet kan ikke rette sit navn bagefter. En tastefejl bliver stående, til quizaftenen er slut.
+- Holdnavnet vises i stillingen (TAB-50, Enes' side), når svar og stilling findes.
+- Intet filter mod upassende holdnavne. Quizmasteren kan ikke fjerne et hold i dag.
+
+## 2026-12-22 02:00 · Abdulcelil Sekerci · TAB-12 – Hold deltager ved at scanne QR-koden
+**Status:** Færdig
 **Branch:** TAB-12-join-via-qr
 **Ændret:** Ny tabel `team` (migration `0007`): ét hold pr. bord pr. quizaften (unik nøgle), `name` (starter som bordets navn), og `token_hash` (hash af cookie-nøglen). `src/lib/db/teams.ts`: `createTeam`, `findTeamByToken`, `tableHasTeam`. `findTableByToken` giver nu også `tableId` og `venueId` (kun til serveren). På `/play/[token]`: uden aktiv quizaften står der, at der ingen quiz er i gang. Ellers kan holdet trykke "Kom med i quizzen", og serverhandlingen `joinQuiz` finder bordet ud fra QR-nøglen og quizaftenen ud fra bordets sted (`findActiveQuizNight`), laver holdet, lægger en `httpOnly`-cookie og kalder `publish(quizNightId)`. Har telefonen et hold i den aktive quizaften ved det bord, vises holdet og `<LiveRefresh>`. Er bordet allerede med fra en anden telefon, står der det. Beslutning 21 i `ARKITEKTUR.md`. Ingen nye pakker. Holdets knap er et tryk og ikke en GET, så en forhåndshentning af linket ikke kan oprette hold.
 **Acceptkriterier:**
 - [x] Holdet kommer med i quizzen ved at scanne bordets QR-kode (afprøvet i Chrome mod produktionsbilledet med to telefon-profiler: uden quizaften, med quizaften, tryk, genindlæsning, anden telefon ved samme bord, andet bord, ugyldig nøgle)
-- [ ] Det virker i browseren på en almindelig smartphone, uden app (N1): afprøvet i Chromes telefonvisning (390 px, ingen vandret rulning, knap på 44 px), men ikke på en rigtig telefon. Skal afprøves på tablefly.projekter.tech
+- [x] Det virker i browseren på en almindelig smartphone, uden app (N1): afprøvet i Chromes telefonvisning (390 px, ingen vandret rulning, knap på 44 px) og bagefter på en rigtig telefon på tablefly.projekter.tech
 - [x] Holdet skal ikke oprette en profil eller opgive personoplysninger (N3): kun et tilfældigt token og bordets navn gemmes
 **Til makker:** Migration `0007` skal køres (`npm run db:migrate`). `team` findes nu, så svarstatus og stilling kan læse fra den. Siden følger quizaften med `<LiveRefresh>`, og holdets spørgsmål kommer i TAB-47.
 **Opfølgning:**

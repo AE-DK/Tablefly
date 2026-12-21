@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "team_name_per_quiz_night" ON "team" USING btree ("quiz_night_id",lower("name"));

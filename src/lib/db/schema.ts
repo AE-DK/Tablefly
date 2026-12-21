@@ -158,7 +158,7 @@ export const team = pgTable(
     tableId: uuid("table_id")
       .notNull()
       .references(() => venueTable.id),
-    // Starts as the table's name. Only a team name, never a person's name (N3).
+    // Chosen by the team when it joins. Only a team name, never a person's name (N3).
     name: text("name").notNull(),
     // Only the hash is stored, same reason as for sessions
     tokenHash: text("token_hash").notNull().unique(),
@@ -166,5 +166,13 @@ export const team = pgTable(
   },
   // One team per table per quiz night, enforced by the database so two phones
   // scanning at the same moment cannot both get in
-  (t) => [unique().on(t.quizNightId, t.tableId)],
+  (t) => [
+    unique().on(t.quizNightId, t.tableId),
+    // Two teams must not look the same in the standings, so a name is taken
+    // whatever the capital letters
+    uniqueIndex("team_name_per_quiz_night").on(
+      t.quizNightId,
+      sql`lower(${t.name})`,
+    ),
+  ],
 );

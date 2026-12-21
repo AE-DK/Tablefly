@@ -14,6 +14,18 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-22 01:00 · Abdulcelil Sekerci · TAB-69 – Indstillinger virker efter "Spring over" og bekræft
+**Status:** I gang
+**Branch:** TAB-69-fix-settings-link
+**Ændret:** PR #13 løste, at stedet ikke blev sendt til oversigten, men skabte en ny fejl: bagefter virkede linket "Indstillinger" ikke (man røg tilbage på oversigten). Årsagen er, at Next holder siden i live i baggrunden og at routeren (`router.push`) bagefter viste et gammelt svar og endte på `/settings` igen. Nu sender `design-picker.tsx` stedet videre med en almindelig sideindlæsning (`window.location.href = "/overview"`), når handlingen har svaret `saved`. Så får siden altid friske data, og den gamle side bliver droppet. Ingen nye pakker og ingen skemaændringer.
+**Acceptkriterier:** (rettelse, ingen nye kriterier)
+- [x] Efter "Bekræft for hele stedet" og efter "Spring over" ender stedet på oversigten (afprøvet i Chrome mod produktionsbilledet, hele rækkefølgen fra opret konto)
+- [x] Linket "Indstillinger" åbner bagefter Indstillinger, og det valgte design er markeret (afprøvet)
+- [x] Skifter man design senere, ender man på oversigten, og Indstillinger viser det nye design (afprøvet)
+- [ ] Skal bekræftes på tablefly.projekter.tech efter deploy (bag Cloudflare)
+**Til makker:** Intet skal køres.
+**Opfølgning:** `router.push` efter en handling, der ligger på en side Next holder i live, kan ende tilbage på siden. Brug en almindelig sideindlæsning, hvis det sker igen.
+
 ## 2026-12-22 00:10 · Abdulcelil Sekerci · TAB-69 – Indstillinger sender stedet videre til oversigten
 **Status:** I gang
 **Branch:** TAB-69-fix-settings-navigation

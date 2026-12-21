@@ -14,6 +14,22 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-22 04:00 · Abdulcelil Sekerci · TAB-13 – Ét svar pr. hold pr. spørgsmål
+**Status:** I gang
+**Branch:** TAB-13-one-answer-per-question
+**Ændret:** Ny tabel `answer` (migration `0009`): ét svar pr. hold pr. spørgsmål (unik nøgle på `team_id` og `question_id`) og den sammensatte fremmednøgle (`answer_option_id`, `question_id`) til `answer_option`, så en svarmulighed altid hører til spørgsmålet. Svarene slettes sammen med spørgsmålet (`ON DELETE CASCADE`), som svarmulighederne allerede gør. `src/lib/db/answers.ts`: `submitAnswer` er én `INSERT ... SELECT`, hvor quizaftenen skal have status `open`, spørgsmålet skal være det aktuelle, og svarmuligheden skal høre til det. Det eneste, klienten sender, er spørgsmålets id og svarmulighedens id. Holdet og quizaftenen kommer fra cookien. Efter et gemt svar kalder den `publish(quizNightId)` (N6). `findAnswer` viser holdets eget svar. På `/play/[token]` viser holdets side nu spørgsmålet og de fire svarmuligheder (fra `getQuizNightForTeams`, uden det rigtige svar), og når holdet har svaret, hvad det svarede. Er svarene lukket, står der det. Ingen nye pakker.
+**Acceptkriterier:**
+- [x] Hvert bord er ét hold (TAB-12: unik nøgle på quizaften og bord)
+- [x] Holdet kan afgive ét svar pr. spørgsmål (afprøvet i Chrome mod produktionsbilledet med to telefon-profiler: spørgsmål 1 og 2 giver hver ét svar)
+- [x] Holdet kan ikke svare igen på det samme spørgsmål (afprøvet: to tryk i samme øjeblik giver én række, efter genindlæsning er knapperne væk, en gammel side efter lukning afvises, og en svarmulighed fra et andet spørgsmål afvises)
+- [ ] Skal prøves på tablefly.projekter.tech med en rigtig quizaften styret fra Enes' side
+**N6 (svar hos quizmasteren inden for ét sekund):** Signalet på quizaftenens kanal kom 64 ms efter et tryk (lokalt, målt i Chrome mod `/api/events/[quizNightId]`). Selve visningen hos quizmasteren mangler, til Enes læser `answer` (TAB-15 del 2), så N6 er først opfyldt helt da.
+**Til makker (Enes):** Migration `0009` skal køres (`npm run db:migrate`). `answer` og `team` findes nu. Til svarstatus og stilling: `team.name` er holdets eget navn (TAB-16) og skal stå ud for hvert holds point i stillingen (TAB-50, som i Jira står på Abdul, men koden ligger i dine filer). Stillingen skal regnes ud fra `answer` og `answer_option.is_correct`. `publish` kaldes allerede, når et svar er gemt. Holdets telefon viser selv spørgsmålet, når `current_question_id` ændres og `publish` kaldes. Hvis du sletter et spørgsmål, slettes holdenes svar til det også.
+**Opfølgning:**
+- TAB-47 (holdene ser nyt spørgsmål): holdets telefon viser spørgsmålet og følger med i realtid, da det var nødvendigt for at kunne svare. Tjek, om der er mere i TAB-47.
+- Holdets telefon viser ikke, om svaret var rigtigt. Det vises på storskærmen (Enes).
+- To telefoner ved samme bord kan ikke svare (kun den, der har holdets cookie). TAB-17 løser, hvordan en telefon kommer tilbage.
+
 ## 2026-12-22 03:00 · Abdulcelil Sekerci · TAB-16 – Holdet vælger et holdnavn
 **Status:** I gang
 **Branch:** TAB-16-team-name

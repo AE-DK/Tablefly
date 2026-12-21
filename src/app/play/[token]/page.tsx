@@ -3,11 +3,16 @@ import { Suspense } from "react";
 import { DesignStyle } from "@/components/design-style";
 import { Notice } from "@/components/notice";
 import { PageShell } from "@/components/page-shell";
-import { findActiveQuizNight } from "@/lib/db/quiz-nights";
+import { findAnswer } from "@/lib/db/answers";
+import {
+  findActiveQuizNight,
+  getQuizNightForTeams,
+} from "@/lib/db/quiz-nights";
 import { findTableByToken } from "@/lib/db/tables";
 import { findTeamByToken, tableHasTeam } from "@/lib/db/teams";
 import { resolveDesign } from "@/lib/designs";
 import { LiveRefresh } from "@/lib/realtime/live-refresh";
+import { AnswerForm } from "./answer-form";
 import { JoinForm } from "./join-form";
 import { TEAM_COOKIE, TOKEN_FORMAT } from "./team-cookie";
 
@@ -61,18 +66,55 @@ async function TableWelcome({
     team?.quizNightId === quizNight.id && team.tableId === table.tableId;
 
   if (isOurTeam) {
+    // Without the correct answer: only the status, the question and its options
+    const current = await getQuizNightForTeams(quizNight.id);
+    const question = current?.currentQuestion;
+    const chosenOptionId = question
+      ? await findAnswer(team.id, question.id)
+      : undefined;
+    const chosenText = question?.options.find(
+      (option) => option.id === chosenOptionId,
+    )?.text;
+
     return (
       <>
         {design}
         <PageShell title={team.name}>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-4">
             <p className="text-lg font-semibold">{table.venueName}</p>
-            <Notice tone="info">I er med i quizzen.</Notice>
-            <p className="text-muted">
-              {quizNight.status === "lobby"
-                ? "Quizzen starter snart. Hold siden åben."
-                : "Quizzen er i gang. Hold siden åben."}
-            </p>
+            {!question && (
+              <>
+                <Notice tone="info">I er med i quizzen.</Notice>
+                <p className="text-muted">
+                  Quizzen starter snart. Hold siden åben.
+                </p>
+              </>
+            )}
+            {question && (
+              <>
+                <p className="text-xl font-semibold">{question.text}</p>
+                {chosenText !== undefined ? (
+                  <>
+                    <Notice tone="info">Jeres svar: {chosenText}</Notice>
+                    <p className="text-muted">
+                      {current?.status === "open"
+                        ? "Svaret er afgivet. Vent på, at quizmasteren går videre."
+                        : "Svarene er lukket. Vent på næste spørgsmål."}
+                    </p>
+                  </>
+                ) : current?.status === "open" ? (
+                  <AnswerForm
+                    questionId={question.id}
+                    options={question.options}
+                  />
+                ) : (
+                  <p className="text-muted">
+                    Svarene er lukket, og I nåede ikke at svare. Vent på næste
+                    spørgsmål.
+                  </p>
+                )}
+              </>
+            )}
           </div>
           <LiveRefresh quizNightId={quizNight.id} />
         </PageShell>

@@ -14,6 +14,20 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-22 15:00 · Abdulcelil Sekerci · TAB-17 – Hold kommer tilbage efter mistet forbindelse
+**Status:** I gang
+**Branch:** TAB-17-team-rejoin
+**Ændret:** Ny tabel `team_session` (migration `0010`): en række pr. telefon, der hører til et hold (hash af cookie-nøglen). `team.token_hash` er fjernet. `createTeam` laver holdet og den første række i én transaktion, og `findTeamByToken` finder holdet via `team_session`. Ny `rejoinTeam` og `findTeamAtTable` i `teams.ts`, handlingen `rejoinQuiz` og knappen "Det er vores hold. Kom ind igen" (`RejoinForm`). Scanner en telefon uden holdets cookie et bord, der har et hold, står holdets navn på siden med knappen, og trykket giver telefonen en ny nøgle. Cookien sættes nu af `setTeamCookie` i `team-cookie.ts`. Beslutning 22 i `ARKITEKTUR.md`. Ingen nye pakker. En telefon, der kun mister nettet, hentede allerede siden igen (`useQuizNightEvents`, Enes), så det er ikke ændret.
+**Acceptkriterier:**
+- [x] Et bord, der mister forbindelsen, kan komme tilbage i quizzen (afprøvet i Chrome mod produktionsbilledet: en telefon uden cookie scanner bordet, ser holdets navn, trykker og er inde igen. Den første telefon virker stadig, og begge kan svare)
+- [x] Holdet beholder sine point (afprøvet: holdets svar til spørgsmål 1 vises på den nye telefon, den kan ikke svare igen på det, og et svar til spørgsmål 2 fra den nye telefon er det samme holds svar. Der er ét hold og to svar i databasen. Point regnes ud fra svarene, så de følger med)
+- [ ] Skal prøves på tablefly.projekter.tech med en rigtig telefon, hvor cookien er slettet eller i et privat vindue
+**Til makker:** Migration `0010` skal køres (`npm run db:migrate`). `team` har ikke længere `token_hash`. Holdets cookie findes via `team_session`, så brug `findTeamByToken` og ikke en kolonne på `team`.
+**Opfølgning:**
+- Hold, der allerede findes i produktion (testhold), mister deres cookie ved migrationen og skal trykke "Kom ind igen" én gang.
+- Enhver, der kan scanne koden ved bordet, kan komme ind på holdet. Quizmasteren kan ikke se eller fjerne telefoner.
+- Cookien gælder 24 timer. Er quizzen længere, skal holdet trykke "Kom ind igen".
+
 ## 2026-12-22 04:00 · Abdulcelil Sekerci · TAB-13 – Ét svar pr. hold pr. spørgsmål
 **Status:** I gang
 **Branch:** TAB-13-one-answer-per-question

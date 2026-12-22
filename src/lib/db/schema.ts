@@ -161,8 +161,6 @@ export const team = pgTable(
       .references(() => venueTable.id),
     // Chosen by the team when it joins. Only a team name, never a person's name (N3).
     name: text("name").notNull(),
-    // Only the hash is stored, same reason as for sessions
-    tokenHash: text("token_hash").notNull().unique(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   // One team per table per quiz night, enforced by the database so two phones
@@ -177,6 +175,19 @@ export const team = pgTable(
     ),
   ],
 );
+
+// One row per phone that belongs to a team: a team starts with one, and a phone that
+// lost its cookie gets a new one by scanning the table's QR code again (TAB-17). The
+// old phones keep working, and the team's answers stay with the team, not the phone.
+export const teamSession = pgTable("team_session", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  teamId: uuid("team_id")
+    .notNull()
+    .references(() => team.id, { onDelete: "cascade" }),
+  // Only the hash is stored, same reason as for staff sessions
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
 
 // A team's answer to one question: one row per team per question, never changed
 export const answer = pgTable(

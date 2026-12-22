@@ -9,11 +9,11 @@ import {
   getQuizNightForTeams,
 } from "@/lib/db/quiz-nights";
 import { findTableByToken } from "@/lib/db/tables";
-import { findTeamByToken, tableHasTeam } from "@/lib/db/teams";
+import { findTeamAtTable, findTeamByToken } from "@/lib/db/teams";
 import { resolveDesign } from "@/lib/designs";
 import { LiveRefresh } from "@/lib/realtime/live-refresh";
 import { AnswerForm } from "./answer-form";
-import { JoinForm } from "./join-form";
+import { JoinForm, RejoinForm } from "./join-form";
 import { TEAM_COOKIE, TOKEN_FORMAT } from "./team-cookie";
 
 // params and cookies are runtime data, so they are read inside <Suspense>
@@ -122,17 +122,24 @@ async function TableWelcome({
     );
   }
 
-  const alreadyJoined = await tableHasTeam(quizNight.id, table.tableId);
+  const teamAtTable = await findTeamAtTable(quizNight.id, table.tableId);
   return (
     <>
       {design}
       <PageShell title={table.tableName}>
         <div className="flex flex-col gap-4">
           <p className="text-lg font-semibold">{table.venueName}</p>
-          {alreadyJoined ? (
-            <p className="text-muted">
-              Jeres bord er allerede med i quizzen fra en anden telefon.
-            </p>
+          {teamAtTable ? (
+            <>
+              <p className="text-muted">
+                Jeres bord er allerede med i quizzen som holdet{" "}
+                <span className="font-semibold text-ink">
+                  {teamAtTable.name}
+                </span>
+                . Er det jer, kan I komme ind igen her.
+              </p>
+              <RejoinForm token={token} />
+            </>
           ) : (
             <>
               <p className="text-muted">

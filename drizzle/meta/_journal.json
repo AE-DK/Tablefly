@@ -71,6 +71,13 @@
       "when": 1797895090294,
       "tag": "0009_natural_carlie_cooper",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797946791352,
+      "tag": "0010_chubby_mesmero",
+      "breakpoints": true
     }
   ]
 }

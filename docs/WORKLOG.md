@@ -14,6 +14,28 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-27 18:50 · Enes · TAB-9 – Quizmaster får et AI-udkast (del 1: AI bag ét interface og test af tre modeller, med TAB-11)
+**Status:** I gang
+**Branch:** TAB-9-ai-model-test
+**Ændret:** Ny mappe `src/lib/ai`. Alle AI-kald går gennem `generateQuiz(messages)`, der tager samtalen med quizmasteren og giver en quiz (titel og spørgsmål i samme form som `validateQuestion`) eller en fejl (`quota`, `timeout`, `provider` eller `format`) med svartid og tokens. Én lille adapter pr. udbyder (Groq, Gemini og Cohere) i `src/lib/ai/providers/`, kaldt med `fetch`, uden SDK'er. Udbyder og model vælges med `AI_PROVIDER` og `AI_MODEL`, og nøglerne læses kun i `src/lib/ai/config.ts`. Skemaet bruger `correctIndex` (0–3), så modellen ikke kan markere to rigtige svar. `parseQuizResponse` i `src/lib/ai/parse-quiz.ts` afgør, om formatet er gyldigt (JSON, skemaets felter, 1–20 spørgsmål), og sender hvert spørgsmål gennem `validateQuestion`, så der ikke er en særskilt AI-validering (beslutning 18). En modeltest i `scripts/ai-test/` sendte de samme 10 prompts i 3 runder til Gemini 3.5 Flash-Lite, gpt-oss-120b (Groq) og Command A+ (Cohere), 90 kald i alt, og resultaterne og to blinde scoringsark ligger i `docs/ai-test/`. Beslutning 24 i `ARKITEKTUR.md`. Ingen sider, ingen skemaændringer, ingen migration og ingen nye pakker.
+**Acceptkriterier:**
+- [ ] TAB-9: Quizmasteren kan vælge emne, antal spørgsmål og sværhedsgrad. Ikke lavet: siden kommer i del 2
+- [ ] TAB-9: AI laver et udkast ud fra de valg. Delvist: `generateQuiz` laver et udkast ud fra quizmasterens fritekst (90 kald i testen, 84 gyldige og alle gyldige med det ønskede antal), men quizmasteren kan ikke se eller gemme det før del 2
+- [ ] TAB-9 (N2): Nøglen findes kun på serveren. Delvist: nøglerne læses kun i `config.ts` på serveren, har ikke `NEXT_PUBLIC_`, sendes i en header og ikke i URL'en og fjernes fra fejltekster. Tjekket, at ingen nøgle står i `results.json`. Skal tjekkes i browseren, når siden findes (del 2)
+- [x] TAB-11: Et AI-svar uden fire svarmuligheder bliver afvist (`parseQuizResponse` via `validateQuestion`, afprøvet med faste eksempler og fanget i testen, hvor Cohere svarede med fem svarmuligheder). Bliver først brugt i appen i del 2
+- [x] TAB-11: Et AI-svar uden præcis ét rigtigt svar bliver afvist (`correctIndex` uden for 0–3 giver nul rigtige, som `validateQuestion` afviser, afprøvet med `correctIndex` 4 og 1.5)
+**Modeltest (målt 27. december 2026 kl. 17:55–18:37):** Gyldigt format: Gemini 100 %, Groq 100 %, Cohere 96,7 %. Stabilitet: Gemini 83,3 % (5 × HTTP 503 "high demand"), Groq og Cohere 100 %. Median svartid: Gemini 2.844 ms, Groq 1.062 ms, Cohere 5.833 ms. 0 kvotefejl og 0 timeouts. Fakta, sprog og relevans er ikke scoret endnu. Alt står i `docs/ai-test/automatisk.csv`, og metoden og begrænsningerne (fx at Command A+ ikke kan køre uden tænkning) i Enes' forklaring.
+**Til makker:**
+- Nye miljøvariabler i `.env.example`: `AI_PROVIDER`, `AI_MODEL`, `GROQ_API_KEY`, `GEMINI_API_KEY` og `COHERE_API_KEY`. Du skal ikke sætte dem. Intet skal køres, og der er ingen skemaændringer.
+- `CLAUDE.md`: AI-linjen er rettet (`AI_API_KEY` er væk, alle AI-kald går gennem `generateQuiz`, og Gemini bruges kun i testen), og `scripts/ai-test/**` og `docs/ai-test/**` står under mine filer.
+- Testens resultater ligger i `docs/ai-test/`: `results.json`, `automatisk.csv`, `scoring-quiz.csv` og `scoring-spoergsmaal.csv`. `docs/ai-test/scoringsvejledning.md` forklarer, hvordan vi scorer. Du scorer fakta for Q16–Q30 og sprog og relevans for alle 30 quizzer. Nøglen (quiz-id til model) ligger kun hos mig uden for git og åbnes først, når vi begge er færdige.
+**Opfølgning:**
+- TAB-9 del 2: Bland svarmulighederne på serveren, før quizzen gemmes, fordi alle tre modeller placerer det rigtige svar skævt og næsten aldrig på D (2,7–5,8 % på D i testen, og Cohere satte det på A i 65,5 %).
+- TAB-11: Overvej en regel mod ens svarmuligheder i `validateQuestion`. Formattjekket fanger dem ikke, og 5 spørgsmål i testen havde to ens svar (fx Spanien / Italien / Tyskland / Spanien).
+- Titlens længde (1–80 tegn, `isValidTitle`) er ikke en del af formattjekket. Den tages med i del 2, når titlen gemmes.
+- Modellen vælges efter analysen, som en ny beslutning i `ARKITEKTUR.md`. Gemini må ikke bruges i produktion (Googles vilkår for EØS).
+- Groqs input-tokens svinger mellem cirka 547 og 1.058 for den samme prompt. Årsagen står ikke i Groqs dokumentation.
+
 ## 2026-12-27 15:30 · Enes · TAB-15 – Alle følger quizzen i realtid (del 2: svarstatus og stilling, med TAB-46, TAB-48 og TAB-50)
 **Status:** I gang
 **Branch:** TAB-15-standings

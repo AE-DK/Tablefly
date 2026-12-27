@@ -15,7 +15,7 @@ Det er vores hovedopgave på datamatikeruddannelsen med aflevering 8. januar 202
 - Design: brug komponenterne i `src/components` og designvariablerne (`bg-page`, `bg-card`, `text-ink`, `text-muted`, `bg-accent`, `text-danger` osv.), aldrig rå farver. Standarddesignet er "Ren og neutral".
 - Vores arkitekturvalg og de alternativer, vi fravalgte, står i `docs/ARKITEKTUR.md`. Tilføj en ny beslutning dér, når vi vælger noget, der er svært at ændre senere.
 - Realtid: Server-Sent Events fra en route handler, én kanal pr. quizaften. Handlinger fra klienter (svar, start, næste, luk) sendes som almindelige POST-kald.
-- AI: Udbyderen er ikke valgt endnu. Alle AI-kald ligger i `src/lib/ai` og kører kun på serveren. Nøglen ligger i `AI_API_KEY` og må aldrig have `NEXT_PUBLIC_`-præfiks.
+- AI: Alle AI-kald går gennem `generateQuiz` i `src/lib/ai` og kører kun på serveren. Udbyder og model vælges med `AI_PROVIDER` (`groq`, `gemini` eller `cohere`) og `AI_MODEL`, og nøglerne ligger i `GROQ_API_KEY`, `GEMINI_API_KEY` og `COHERE_API_KEY` (se `.env.example`). Ingen af dem må have `NEXT_PUBLIC_`-præfiks. Gemini bruges kun i modeltesten og aldrig i produktion. Modellen er ikke valgt endnu.
 
 ## Mappestruktur
 ```
@@ -88,7 +88,7 @@ Vi har delt opgaven efter brugerrolle (aftalt i december 2026), så vi ikke vent
 - **Abdul, holdenes side og platformen:** TAB-6, TAB-7, TAB-12, TAB-13, TAB-16, TAB-17, TAB-18, TAB-20, TAB-62, TAB-68, TAB-69, TAB-79 og TAB-47 (holdene ser nyt spørgsmål).
 
 Filer:
-- **Enes':** `src/app/(staff)/quizzes/**`, `src/app/(staff)/quiz-nights/**`, `src/app/screen/**`, `src/app/api/events/**`, `src/lib/db/quizzes.ts`, `src/lib/db/quiz-nights.ts`, `src/lib/db/standings.ts` (læser kun fra `team` og `answer`), `src/lib/quiz/**`, `src/lib/ai/**` og `src/lib/realtime/**`. Tabellerne `quiz`, `question`, `answer_option` og `quiz_night`.
+- **Enes':** `src/app/(staff)/quizzes/**`, `src/app/(staff)/quiz-nights/**`, `src/app/screen/**`, `src/app/api/events/**`, `src/lib/db/quizzes.ts`, `src/lib/db/quiz-nights.ts`, `src/lib/db/standings.ts` (læser kun fra `team` og `answer`), `src/lib/quiz/**`, `src/lib/ai/**`, `src/lib/realtime/**`, `scripts/ai-test/**` og `docs/ai-test/**`. Tabellerne `quiz`, `question`, `answer_option` og `quiz_night`.
 - **Abduls:** `src/lib/auth/**`, `src/lib/mail/**`, `src/lib/designs.ts`, `src/lib/qr.ts`, `src/components/**`, `src/lib/db/staff.ts`, `src/lib/db/tables.ts`, `src/lib/db/venue.ts` og hans filer til hold og svar. `src/app/(staff)/` login, signup, activate, resend, settings, tables og overview. `src/app/play/**`, holdenes egne route handlers i `src/app/api/` (uden for `events/`), `Dockerfile`, `.github/` og `compose.yaml`. Tabellerne `venue`, `staff_user`, `session`, `email_verification_token`, `table`, `team` og `answer`.
 - **Delte:** `src/lib/db/schema.ts` (tilføj kun dine egne tabeller), `drizzle/`, `docs/WORKLOG.md`, `docs/ARKITEKTUR.md`, `CLAUDE.md` og `package.json`.
 

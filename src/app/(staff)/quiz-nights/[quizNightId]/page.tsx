@@ -15,6 +15,7 @@ import {
 import { EndButton } from "../end-button";
 import { requireQuizNight } from "../require-quiz-night";
 import { SubmitButton } from "../submit-button";
+import { TeamOverview } from "./team-overview";
 
 type QuizNight = Awaited<ReturnType<typeof requireQuizNight>>;
 
@@ -75,6 +76,10 @@ async function QuizNightControl({ params, searchParams }: PageProps) {
             className="flex flex-col gap-6"
           >
             <CurrentState quizNight={quizNight} />
+            <TeamOverview
+              quizNightId={quizNight.id}
+              status={quizNight.status}
+            />
             {quizNight.status !== "finished" && (
               <div className="border-t border-card-border pt-6">
                 <EndButton action={endQuizNightAction.bind(null, quizNight.id)} />

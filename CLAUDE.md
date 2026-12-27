@@ -88,7 +88,7 @@ Vi har delt opgaven efter brugerrolle (aftalt i december 2026), så vi ikke vent
 - **Abdul, holdenes side og platformen:** TAB-6, TAB-7, TAB-12, TAB-13, TAB-16, TAB-17, TAB-18, TAB-20, TAB-62, TAB-68, TAB-69, TAB-79 og TAB-47 (holdene ser nyt spørgsmål).
 
 Filer:
-- **Enes':** `src/app/(staff)/quizzes/**`, `src/app/(staff)/quiz-nights/**`, `src/app/screen/**`, `src/app/api/events/**`, `src/lib/db/quizzes.ts`, `src/lib/db/quiz-nights.ts`, `src/lib/quiz/**`, `src/lib/ai/**` og `src/lib/realtime/**`. Tabellerne `quiz`, `question`, `answer_option` og `quiz_night`.
+- **Enes':** `src/app/(staff)/quizzes/**`, `src/app/(staff)/quiz-nights/**`, `src/app/screen/**`, `src/app/api/events/**`, `src/lib/db/quizzes.ts`, `src/lib/db/quiz-nights.ts`, `src/lib/db/standings.ts` (læser kun fra `team` og `answer`), `src/lib/quiz/**`, `src/lib/ai/**` og `src/lib/realtime/**`. Tabellerne `quiz`, `question`, `answer_option` og `quiz_night`.
 - **Abduls:** `src/lib/auth/**`, `src/lib/mail/**`, `src/lib/designs.ts`, `src/lib/qr.ts`, `src/components/**`, `src/lib/db/staff.ts`, `src/lib/db/tables.ts`, `src/lib/db/venue.ts` og hans filer til hold og svar. `src/app/(staff)/` login, signup, activate, resend, settings, tables og overview. `src/app/play/**`, holdenes egne route handlers i `src/app/api/` (uden for `events/`), `Dockerfile`, `.github/` og `compose.yaml`. Tabellerne `venue`, `staff_user`, `session`, `email_verification_token`, `table`, `team` og `answer`.
 - **Delte:** `src/lib/db/schema.ts` (tilføj kun dine egne tabeller), `drizzle/`, `docs/WORKLOG.md`, `docs/ARKITEKTUR.md`, `CLAUDE.md` og `package.json`.
 

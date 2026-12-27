@@ -14,6 +14,28 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-27 15:30 · Enes · TAB-15 – Alle følger quizzen i realtid (del 2: svarstatus og stilling, med TAB-46, TAB-48 og TAB-50)
+**Status:** I gang
+**Branch:** TAB-15-standings
+**Ændret:** Ny fil `src/lib/db/standings.ts` med tre læsefunktioner, der læser fra Abduls `team` og `answer` og aldrig skriver til dem: `listTeams` (holdene i den rækkefølge, de kom), `getAnswerStatus` (hvem der har svaret på det aktuelle spørgsmål, ikke hvad, og antallet af rigtige svar kun i `closed`) og `getStandings` (point = antal rigtige svar, hold uden svar får 0, delt placering 1, 1, 3 med SQL's `rank()`). Mens et spørgsmål er `open`, tæller svarene til det ikke med i stillingen, ellers ville stillingen afsløre det rigtige svar. Funktionerne tager kun `quizNightId`, så siden tjekker stedet først (N4). Styringssiden viser nu holdene i lobbyen, "X af Y hold har svaret" med ✓ eller "venter" pr. hold i `open` (TAB-46) og stillingen i `closed` og `finished` (ny `team-overview.tsx`). Knapperne fra TAB-14 er uændrede. Storskærmen viser holdnavnene i lobbyen, en tæller uden navne i `open`, "X af Y svarede rigtigt" og top 10 i `closed` og "Tak for i aften!" med hele stillingen og de tre første fremhævet i `finished` (TAB-48, TAB-50). Pladsen til TAB-55 er der stadig. `docs/ARKITEKTUR.md` har fået beslutning 23, og `CLAUDE.md` har fået `src/lib/db/standings.ts` under mine filer. Ingen skemaændringer, ingen migration og ingen nye pakker.
+**Acceptkriterier:**
+- [x] TAB-46: Quizmasteren kan se, hvilke hold der har svaret (afprøvet i Chrome mod produktionsbuildet med to "telefoner": ✓ kommer uden genindlæsning, også efter at en telefon har genindlæst midt i et spørgsmål)
+- [x] TAB-48: Storskærmen viser spørgsmål og stilling (afprøvet: lobby, tæller i `open`, det rigtige svar og stillingen i `closed`, den endelige stilling i `finished`)
+- [x] TAB-50: Holdnavnet vises i stillingen (afprøvet på styringssiden og storskærmen, også med lige point)
+- [ ] TAB-15: Spørgsmål, svarstatus og stilling opdateres i realtid hos quizmasteren, ved bordene og på storskærmen. Delvist: hos quizmasteren og på storskærmen er det opfyldt, og bordene får spørgsmålet i realtid (TAB-47). Stillingen vises ikke ved bordene endnu (Abduls side, se "Til makker")
+- [ ] TAB-15 (N6): Et afgivet svar vises hos quizmasteren inden for ét sekund. Lokalt opfyldt: et script med samme ur målte fra svaret til ✓ på quizmasterens side, median 50 ms og maks 77 ms over 20 runder mod `npm run start`. Målingen mod tablefly.projekter.tech er endnu ikke lavet og sker efter merge (to browservinduer på samme computer og en video med en rigtig telefon)
+**Til makker:**
+- Intet skal køres. Ingen skemaændringer.
+- Stillingen ved bordene (TAB-15 siger "stilling ved bordene"): `getStandings(quizNightId)` fra `src/lib/db/standings.ts` er sikker at vise på holdets telefon, fordi svar på det åbne spørgsmål ikke tæller med. Så kan stillingen ikke afsløre det rigtige svar. Find dit hold i listen med `team.id` fra cookien, og vis fx "I er nr. 3 med 4 point" i `closed` og `finished`. `quizNightId` skal komme fra holdet, som du finder med cookien. Ret ikke i filen, sig til, hvis du mangler noget.
+- `src/lib/db/standings.ts` læser fra `team` og `answer`. Ændrer du de tabeller (fx kolonnenavne), så sig til.
+- TAB-50 er opfyldt af min stilling på styringssiden og storskærmen.
+**Opfølgning:**
+- Mange svar på én gang: hvert svar giver én `router.refresh()` hos quizmasteren og på storskærmen. Det er fint ved det antal borde, et sted har, men ved mange hold samtidig bør signalerne samles.
+- Retter eller sletter man et spørgsmål efter en quizaften, slettes svarene til det også, og den gamle stilling ændrer sig. Kendt begrænsning til rapporten.
+- Quizmasteren kan ikke fjerne et hold eller et upassende holdnavn.
+- Styringssiden og storskærmen svarer med status 200 og siden "Quizaftenen findes ikke" (med `noindex`) og ikke 404 for et andet steds quizaften, fordi siderne streames. Der slipper ingen data ud. Sådan var det før TAB-15 del 2.
+- N6 skal måles på tablefly.projekter.tech efter merge.
+
 ## 2026-12-22 15:00 · Abdulcelil Sekerci · TAB-17 – Hold kommer tilbage efter mistet forbindelse
 **Status:** I gang
 **Branch:** TAB-17-team-rejoin

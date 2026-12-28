@@ -1,12 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { isValidEmail } from "@/lib/auth/email";
 import { sendEmailChangeMails } from "@/lib/auth/email-change";
 import { inviteByEmail } from "@/lib/auth/invitation";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { clearAttempts, tooManyAttempts } from "@/lib/auth/rate-limit";
-import { deleteOtherSessions, requireStaffUser } from "@/lib/auth/session";
+import {
+  deleteOtherSessions,
+  deleteSession,
+  requireStaffUser,
+} from "@/lib/auth/session";
 import {
   deleteInvitation,
   findInvitationEmail,
@@ -15,6 +20,7 @@ import {
   findStaffUserByEmail,
 } from "@/lib/db/staff";
 import {
+  deleteVenue,
   removeVenueLogo,
   setDesignIfUnset,
   setVenueDesign,
@@ -229,4 +235,39 @@ export async function requestEmailChange(
     }
   }
   return { sent: true };
+}
+
+export type DeleteVenueState = { error: string } | undefined;
+
+export async function deleteVenueAccount(
+  _prev: DeleteVenueState,
+  formData: FormData,
+): Promise<DeleteVenueState> {
+  // The venue comes from the logged-in user, never from the form (N4)
+  const user = await requireStaffUser();
+
+  if (formData.get("confirm") !== "yes") {
+    return { error: "Du skal bekræfte, at det ikke kan fortrydes." };
+  }
+
+  // The password stops someone at an unlocked computer from deleting everything
+  const key = `deletevenue:${user.id}`;
+  if (tooManyAttempts(key, 5, 15 * 60 * 1000)) {
+    return { error: "For mange forsøg. Prøv igen om lidt." };
+  }
+  const password = formData.get("password");
+  const account = await findStaffUserByEmail(user.email);
+  if (
+    !account ||
+    typeof password !== "string" ||
+    !(await verifyPassword(account.passwordHash, password))
+  ) {
+    return { error: "Adgangskoden er forkert." };
+  }
+  clearAttempts(key);
+
+  await deleteVenue(user.venueId);
+  // The session rows are gone with the venue; this removes the cookie in the browser
+  await deleteSession();
+  redirect("/login");
 }

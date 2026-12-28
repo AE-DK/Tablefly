@@ -40,7 +40,8 @@ export default function TablesPage() {
   return (
     <PageShell title="Borde">
       <div className="flex flex-col gap-6">
-        <div>
+        {/* The side menu has this on a computer */}
+        <div className="group-has-[[data-sidebar]]/app:lg:hidden">
           <ButtonLink href="/overview">
             <ArrowLeftIcon />
             Tilbage til oversigten

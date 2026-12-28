@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DesignStyle } from "@/components/design-style";
 import { Notice } from "@/components/notice";
 import { PageShell } from "@/components/page-shell";
+import { VenueHeader } from "@/components/venue-header";
 import { findAnswer } from "@/lib/db/answers";
 import {
   findActiveQuizNight,
@@ -62,7 +63,11 @@ async function TableWelcome({
           {design}
           <PageShell title={team.name}>
             <div className="flex flex-col gap-4">
-              <p className="text-lg font-semibold">{table.venueName}</p>
+              <VenueHeader
+                venueId={table.venueId}
+                name={table.venueName}
+                logoVersion={table.logoUpdatedAt?.getTime()}
+              />
               <Notice tone="info">Tak for i aften!</Notice>
               <Standing rows={standings} teamId={team.id} final />
             </div>
@@ -75,7 +80,11 @@ async function TableWelcome({
         {design}
         <PageShell title={table.tableName}>
           <div className="flex flex-col gap-2">
-            <p className="text-lg font-semibold">{table.venueName}</p>
+            <VenueHeader
+                venueId={table.venueId}
+                name={table.venueName}
+                logoVersion={table.logoUpdatedAt?.getTime()}
+              />
             <p className="text-muted">
               Der er ingen quiz i gang lige nu. Scan koden igen, når personalet
               siger, at quizzen er klar.
@@ -102,7 +111,11 @@ async function TableWelcome({
         {design}
         <PageShell title={team.name}>
           <div className="flex flex-col gap-4">
-            <p className="text-lg font-semibold">{table.venueName}</p>
+            <VenueHeader
+                venueId={table.venueId}
+                name={table.venueName}
+                logoVersion={table.logoUpdatedAt?.getTime()}
+              />
             {!question && (
               <>
                 <Notice tone="info">I er med i quizzen.</Notice>
@@ -155,7 +168,11 @@ async function TableWelcome({
       {design}
       <PageShell title={table.tableName}>
         <div className="flex flex-col gap-4">
-          <p className="text-lg font-semibold">{table.venueName}</p>
+          <VenueHeader
+                venueId={table.venueId}
+                name={table.venueName}
+                logoVersion={table.logoUpdatedAt?.getTime()}
+              />
           {teamAtTable ? (
             <>
               <p className="text-muted">

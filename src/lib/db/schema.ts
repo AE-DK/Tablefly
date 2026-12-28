@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
   foreignKey,
   integer,
   pgTable,
@@ -17,6 +18,23 @@ export const venue = pgTable("venue", {
   // null until the venue has chosen or skipped (see designs.ts)
   design: text("design"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// drizzle-orm has no bytea type of its own; node-postgres hands bytea back as a Buffer
+const bytea = customType<{ data: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
+
+// Kept apart from venue so ordinary venue queries never read the image (see decision 25)
+export const venueLogo = pgTable("venue_logo", {
+  venueId: uuid("venue_id")
+    .primaryKey()
+    .references(() => venue.id, { onDelete: "cascade" }),
+  contentType: text("content_type").notNull(),
+  data: bytea("data").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export const staffUser = pgTable("staff_user", {

@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { generateToken } from "@/lib/auth/token";
 import { db } from "./index";
-import { venue, venueTable } from "./schema";
+import { venue, venueLogo, venueTable } from "./schema";
 
 export function listTables(venueId: string) {
   return db
@@ -36,9 +36,11 @@ export async function findTableByToken(qrToken: string) {
       tableName: venueTable.name,
       venueName: venue.name,
       venueDesign: venue.design,
+      logoUpdatedAt: venueLogo.updatedAt,
     })
     .from(venueTable)
     .innerJoin(venue, eq(venueTable.venueId, venue.id))
+    .leftJoin(venueLogo, eq(venueLogo.venueId, venue.id))
     .where(eq(venueTable.qrToken, qrToken));
   return row;
 }

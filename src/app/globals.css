@@ -2,23 +2,23 @@
 
 /*
   Design tokens. One design (see TAB-69) is one set of these --ds-* variables.
-  "Ren og neutral" is the default. The pages never use raw colors, only the
+  "Legende og farverig" (playful) is the default and must match it in src/lib/designs.ts. The pages never use raw colors, only the
   names below, so another design can be swapped in without touching the pages.
 */
 :root {
-  --ds-page: #f3f5f8;
+  --ds-page: #ffe9a8;
   --ds-card: #ffffff;
-  --ds-card-border: #e3e7ee;
-  --ds-ink: #162033;
-  --ds-muted: #5f6b7e;
-  --ds-accent: #2f5bea;
+  --ds-card-border: #1a1a1a;
+  --ds-ink: #1a1a1a;
+  --ds-muted: #5a5a5a;
+  --ds-accent: #ff5a5f;
   --ds-on-accent: #ffffff;
-  --ds-field: #f3f5f8;
-  --ds-field-border: #c9d1de;
+  --ds-field: #fff7dc;
+  --ds-field-border: #1a1a1a;
   --ds-danger: #c62828;
-  --ds-radius-card: 12px;
-  --ds-radius-control: 8px;
-  --ds-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --ds-radius-card: 22px;
+  --ds-radius-control: 14px;
+  --ds-shadow-card: 6px 6px 0 #1a1a1a;
 }
 
 /* Makes the variables above usable as Tailwind classes: bg-page, text-ink, ... */

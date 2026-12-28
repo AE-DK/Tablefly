@@ -14,6 +14,19 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-29 01:15 · Abdulcelil Sekerci · TAB-94 – "Legende og farverig" som standarddesign
+**Status:** Færdig (kan sættes til Færdig, når den er set live)
+**Branch:** TAB-94-default-design
+**Ændret:** Standarddesignet er nu "Legende og farverig" (gul baggrund, koralrød accent, sorte kanter, hård skygge) i stedet for "Ren og neutral". `DEFAULT_DESIGN` i `src/lib/designs.ts` er `playful`, og standardværdierne i `:root` i `src/app/globals.css` er det samme sæt (jeg har tjekket, at de er ens). Det giver farverne på forsiden, log ind-siderne og et sted, der ikke har valgt design. Springer et nyt sted designvalget over, gemmes nu "Legende og farverig". Steder, der allerede har valgt et design (også "Ren og neutral"), beholder det. Fanebladsikonet (`icon.svg`, `apple-icon.png`) er koralrødt som logoet. Forsidens fire eksempler er nu Legende og farverig, Varm pub-stemning, Retro arkade og Ren og neutral (Nordisk pastel er skiftet ud, så standarden er med, og forsiden starter med sit eget design). `CLAUDE.md` og beslutning 15 i `ARKITEKTUR.md` siger nu, at standarden er "Legende og farverig". Ingen skemaændring og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Standarddesignet er "Legende og farverig" (afprøvet: gul baggrund og accent #ff5a5f)
+- [x] Forside, log ind-sider og et sted uden valgt design bruger det (afprøvet)
+- [x] Springer man valget over, gemmes "Legende og farverig" (afprøvet i databasen)
+- [x] Steder med et valgt design beholder det (afprøvet med "Ren og neutral")
+- [x] Fanebladsikonet har samme farve (set i tegningen, ikke i et rigtigt faneblad)
+**Til makker:** Enes, storskærmen og quizmasterens sider får den gule baggrund og de sorte kanter, hvis stedet ikke har valgt andet. Kig dem igennem, om de stadig kan læses, især koralrød tekst på gul baggrund.
+**Opfølgning:** Koralrød tekst (fx "Log ind" og "Quiz" i logoet) på den gule baggrund har lavere kontrast end blå på lys grå. Det skal tjekkes, om det er læseligt nok, og accentfarven i designet kan evt. gøres mørkere. Det hører til designet (TAB-69).
+
 ## 2026-12-29 00:30 · Abdulcelil Sekerci · TAB-93 – Landingsside, logo og fanebladsikon
 **Status:** Færdig (kan sættes til Færdig, når den er set på en rigtig telefon og computer)
 **Branch:** TAB-93-landing-page

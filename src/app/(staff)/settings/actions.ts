@@ -2,8 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { requireStaffUser } from "@/lib/auth/session";
-import { setDesignIfUnset, setVenueDesign } from "@/lib/db/venue";
+import {
+  removeVenueLogo,
+  setDesignIfUnset,
+  setVenueDesign,
+  setVenueLogo,
+} from "@/lib/db/venue";
 import { DEFAULT_DESIGN, isDesignId } from "@/lib/designs";
+import { parseLogo } from "@/lib/logo";
 
 // The page sends the user on to the overview itself when it sees "saved" (see design-picker.tsx)
 export type SaveDesignState = { error: string } | { saved: true } | undefined;
@@ -29,5 +35,29 @@ export async function skipDesign(): Promise<SaveDesignState> {
   const user = await requireStaffUser();
   await setDesignIfUnset(user.venueId, DEFAULT_DESIGN);
   revalidatePath("/", "layout");
+  return { saved: true };
+}
+
+export type LogoState = { error: string } | { saved: true } | undefined;
+
+export async function saveLogo(
+  _prev: LogoState,
+  formData: FormData,
+): Promise<LogoState> {
+  // The venue comes from the logged-in user, never from the form (N4)
+  const user = await requireStaffUser();
+
+  const logo = await parseLogo(formData.get("logo"));
+  if (!logo.ok) return { error: logo.error };
+
+  await setVenueLogo(user.venueId, logo.contentType, logo.data);
+  revalidatePath("/settings");
+  return { saved: true };
+}
+
+export async function deleteLogo(): Promise<LogoState> {
+  const user = await requireStaffUser();
+  await removeVenueLogo(user.venueId);
+  revalidatePath("/settings");
   return { saved: true };
 }

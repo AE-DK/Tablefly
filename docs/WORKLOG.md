@@ -14,6 +14,19 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 15:00 · Abdulcelil Sekerci · TAB-18 – Stedets navn og logo
+**Status:** I gang
+**Branch:** TAB-18-venue-logo
+**Ændret:** Stedet kan lægge et logo op under Indstillinger (ikke ved første besøg, hvor man kun vælger design), skifte det og fjerne det. Logoet gemmes i den nye tabel `venue_logo` (migration `0011`) og serveres af `/api/logo/[venueId]` med fast `Content-Type` og `nosniff`. Browseren gør billedet mindre, før det sendes (`src/lib/logo-client.ts`: højst 512 px, WebP eller JPEG, kilde op til 10 MB), og serveren tjekker bagefter de første bytes (PNG, JPEG eller WebP, ikke SVG) og højst 500 kB (`src/lib/logo.ts`). Komponenten `VenueHeader` (`src/components/venue-header.tsx`) viser navn og logo og står øverst på holdets telefon i alle fire tilstande. `findTableByToken` giver nu også logoets versionstal. Beslutning 25 i `ARKITEKTUR.md`. Ingen nye pakker.
+**Acceptkriterier:**
+- [x] Stedets navn og logo vises på holdenes telefoner (formindskelsen er afprøvet i Chrome, og logoruten er afprøvet mod en bygget app. Upload i Safari på iPhone og visning på en rigtig telefon er ikke testet endnu)
+- [ ] Stedets navn og logo vises på storskærmen (mangler: Enes sætter `VenueHeader` på storskærmen)
+**Til makker:** Enes, TAB-55: sæt `<VenueHeader venueId={...} name={...} logoVersion={...} />` fra `src/components/venue-header.tsx` på storskærmen. Stedets id og navn kender du allerede fra quizaftenen. `logoVersion` er `findLogoVersion(venueId)` fra `src/lib/db/venue.ts` (tidspunkt som tal, eller `undefined` uden logo). Der er en ny migration (`0011`), så kør `npm run db:migrate`.
+**Opfølgning:**
+- Test upload i Safari på iPhone med et stort billede. Gå over til `sharp` på serveren (se beslutning 25), hvis browserne giver problemer.
+- Afvist i browsere, der ikke kan læse HEIC. En iPhone laver normalt selv JPEG, når filtypen ikke tillader HEIC.
+- Selve uploadformularen i indstillingerne er ikke kørt end-to-end i en browser, kun formindskelsen og logoruten hver for sig.
+
 ## 2026-12-28 14:00 · Abdulcelil Sekerci · TAB-79 – Backup og gendannelse af databasen
 **Status:** I gang
 **Branch:** TAB-79-backup

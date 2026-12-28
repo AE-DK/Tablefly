@@ -1,14 +1,17 @@
 import { Suspense } from "react";
 import { PageShell } from "@/components/page-shell";
 import { requireStaffUser } from "@/lib/auth/session";
+import { findLogoVersion } from "@/lib/db/venue";
 import { resolveDesign } from "@/lib/designs";
 import { DesignPicker } from "./design-picker";
+import { LogoForm } from "./logo-form";
 
 // Reading the session cookie is runtime data, so it must sit inside <Suspense>
 async function DesignSettings() {
   const user = await requireStaffUser();
   // null means the venue has not chosen yet: this is the first visit
   const firstTime = user.venueDesign === null;
+  const logoVersion = await findLogoVersion(user.venueId);
 
   return (
     <div className="flex flex-col gap-4">
@@ -21,6 +24,17 @@ async function DesignSettings() {
         current={resolveDesign(user.venueDesign)}
         firstTime={firstTime}
       />
+      {/* On the first visit the venue only chooses a design, so the page stays short */}
+      {!firstTime && (
+        <>
+          <h2 className="mt-4 text-lg font-bold">Logo</h2>
+          <LogoForm
+            venueId={user.venueId}
+            venueName={user.venueName}
+            logoVersion={logoVersion}
+          />
+        </>
+      )}
     </div>
   );
 }

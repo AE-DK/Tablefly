@@ -2,11 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { isValidEmail } from "@/lib/auth/email";
-import { createInvitation, sendInvitationMail } from "@/lib/auth/invitation";
+import { inviteByEmail } from "@/lib/auth/invitation";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { clearAttempts, tooManyAttempts } from "@/lib/auth/rate-limit";
 import { deleteOtherSessions, requireStaffUser } from "@/lib/auth/session";
-import { findStaffUserByEmail, setPasswordHash } from "@/lib/db/staff";
+import {
+  deleteInvitation,
+  findInvitationEmail,
+  removeStaffUser,
+  setPasswordHash,
+  findStaffUserByEmail,
+} from "@/lib/db/staff";
 import {
   removeVenueLogo,
   setDesignIfUnset,
@@ -15,6 +21,7 @@ import {
 } from "@/lib/db/venue";
 import { DEFAULT_DESIGN, isDesignId } from "@/lib/designs";
 import { parseLogo } from "@/lib/logo";
+import { isUuid } from "@/lib/quiz/is-uuid";
 
 // The page sends the user on to the overview itself when it sees "saved" (see design-picker.tsx)
 export type SaveDesignState = { error: string } | { saved: true } | undefined;
@@ -85,19 +92,7 @@ export async function inviteQuizmaster(
     return { error: "For mange invitationer. Prøv igen om lidt." };
   }
 
-  // The invitation is saved either way, so the list on the page looks the same whether
-  // the e-mail already has an account or not. An e-mail with an account (here or at
-  // another venue) gets no mail: one account belongs to one venue.
-  const token = await createInvitation(user.venueId, email);
-  const existing = await findStaffUserByEmail(email);
-  if (!existing) {
-    try {
-      await sendInvitationMail({ email, venueName: user.venueName, token });
-    } catch (error) {
-      console.error("Could not send mail", error);
-    }
-  }
-
+  await inviteByEmail({ id: user.venueId, name: user.venueName }, email);
   revalidatePath("/settings");
   return { sent: true };
 }
@@ -138,4 +133,37 @@ export async function changePassword(
   // Other browsers may belong to someone else, so they are logged out. This one stays.
   await deleteOtherSessions(account.id);
   return { saved: true };
+}
+
+function readId(formData: FormData) {
+  const value = formData.get("id");
+  return typeof value === "string" && isUuid(value) ? value : undefined;
+}
+
+export async function removeQuizmaster(formData: FormData) {
+  const user = await requireStaffUser();
+  const id = readId(formData);
+  // Not yourself: that also means the last quizmaster can never be removed
+  if (id && id !== user.id) await removeStaffUser(user.venueId, id);
+  revalidatePath("/settings");
+}
+
+export async function cancelInvitation(formData: FormData) {
+  const user = await requireStaffUser();
+  const id = readId(formData);
+  if (id) await deleteInvitation(user.venueId, id);
+  revalidatePath("/settings");
+}
+
+export async function resendInvitation(formData: FormData) {
+  const user = await requireStaffUser();
+  const id = readId(formData);
+  const email = id ? await findInvitationEmail(user.venueId, id) : undefined;
+  if (
+    email &&
+    !tooManyAttempts(`invite:${user.venueId}`, 10, 60 * 60 * 1000)
+  ) {
+    await inviteByEmail({ id: user.venueId, name: user.venueName }, email);
+  }
+  revalidatePath("/settings");
 }

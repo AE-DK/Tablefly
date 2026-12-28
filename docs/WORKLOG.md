@@ -14,6 +14,17 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 19:00 · Abdulcelil Sekerci · TAB-82 – Fjern en quizmaster og træk en invitation tilbage
+**Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
+**Branch:** TAB-82-remove-quizmaster (bygger på TAB-81, PR #26)
+**Ændret:** Under Indstillinger → Quizmastere har hver anden quizmaster en knap "Fjern" med et ekstra klik ("Er du sikker?", ny komponent `ConfirmForm` i `src/components/confirm-form.tsx`, som de næste CRUD-tickets også bruger). Fjernelsen sletter personens sessioner og aktiveringslinks og kontoen i én transaktion, og stedet er med i betingelsen, så et sted kun kan fjerne sine egne (N4). Åbne invitationer har "Send igen" (nyt link, det gamle virker ikke længere) og "Træk tilbage". Logikken til at invitere ligger nu i `inviteByEmail` i `src/lib/auth/invitation.ts`, så ny invitation og "send igen" bruger samme kode. Beslutning 26 er opdateret. Ingen skemaændring og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Jeg kan fjerne en quizmaster fra stedet, og personens sessioner afsluttes med det samme (afprøvet: kontoen og sessionerne er væk, og personen kan ikke logge ind)
+- [x] Jeg kan ikke fjerne den sidste quizmaster. Løst ved, at man ikke kan fjerne sig selv (der er ingen knap), så der er altid mindst én tilbage
+- [x] Jeg kan trække en åben invitation tilbage, så linket ikke virker, og sende den igen (afprøvet: nyt link, gammelt link afvist, tilbagetrukket link afvist)
+**Til makker:** Intet.
+**Opfølgning:** Man kan ikke fjerne sig selv eller overdrage ejerskab (der er ingen roller).
+
 ## 2026-12-28 18:30 · Abdulcelil Sekerci · TAB-81 – Skift adgangskode
 **Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
 **Branch:** TAB-81-change-password (bygger på TAB-80, PR #25)

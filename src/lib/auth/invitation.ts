@@ -1,6 +1,7 @@
 import { and, eq, gt, lt, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { staffInvitation, staffUser, venue } from "@/lib/db/schema";
+import { findStaffUserByEmail } from "@/lib/db/staff";
 import { sendMail } from "@/lib/mail";
 import { generateToken, hashToken } from "./token";
 
@@ -88,4 +89,21 @@ export async function acceptInvitation(token: string, passwordHash: string) {
       .returning();
     return user;
   });
+}
+
+// Saves the invitation and mails it. The invitation is saved either way, so the list on the
+// page looks the same whether the e-mail already has an account or not. An e-mail with an
+// account (here or at another venue) gets no mail: one account belongs to one venue.
+export async function inviteByEmail(
+  venue: { id: string; name: string },
+  email: string,
+) {
+  const token = await createInvitation(venue.id, email);
+  const existing = await findStaffUserByEmail(email);
+  if (existing) return;
+  try {
+    await sendInvitationMail({ email, venueName: venue.name, token });
+  } catch (error) {
+    console.error("Could not send mail", error);
+  }
 }

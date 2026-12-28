@@ -1,7 +1,7 @@
 import { and, eq, gt, lt, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { passwordResetToken, session, staffUser } from "@/lib/db/schema";
-import { sendMail } from "@/lib/mail";
+import { sendBrandedMail } from "@/lib/mail/template";
 import { generateToken, hashToken } from "./token";
 
 // Short, because the link lets someone choose a new password
@@ -30,10 +30,17 @@ async function createResetToken(staffUserId: string) {
 export async function sendPasswordResetMail(user: { id: string; email: string }) {
   const token = await createResetToken(user.id);
   const link = `${process.env.APP_URL}/reset?token=${token}`;
-  await sendMail({
+  await sendBrandedMail({
     to: user.email,
     subject: "Nulstil din adgangskode til Tablefly Quiz",
-    text: `Hej\n\nFølg linket for at vælge en ny adgangskode (gælder i ${TOKEN_MINUTES} minutter):\n${link}\n\nHar du ikke bedt om det, kan du ignorere denne mail. Din adgangskode er ikke ændret.`,
+    heading: "Vælg en ny adgangskode",
+    paragraphs: [
+      "Hej",
+      `Tryk på knappen for at vælge en ny adgangskode. Linket gælder i ${TOKEN_MINUTES} minutter.`,
+    ],
+    button: { label: "Vælg ny adgangskode", url: link },
+    small:
+      "Har du ikke bedt om det, kan du ignorere denne mail. Din adgangskode er ikke ændret.",
   });
 }
 

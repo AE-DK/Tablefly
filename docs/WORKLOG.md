@@ -14,6 +14,19 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-29 02:00 · Abdulcelil Sekerci · TAB-95 – Pænere mails, der passer til forsiden
+**Status:** Færdig (kan sættes til Færdig, når mailene er set i en rigtig indbakke)
+**Branch:** TAB-95-mail-design
+**Ændret:** Alle seks mails (aktivering, "du har allerede en konto", nulstil adgangskode, bekræft ny e-mail, besked til den gamle e-mail og invitation) har fået samme udseende som forsidens standarddesign: logo øverst, gul baggrund, hvidt kort med sort kant og hård skygge, stor koralrød knap og lille tekst nederst. Under knappen står linket som tekst, hvis knappen ikke virker. Der er stadig en ren tekstudgave med samme indhold og link. Ny `sendBrandedMail` i `src/lib/mail/template.ts` bygger både HTML (tabeller og inline stil, fordi mailprogrammer ignorerer det meste CSS) og tekst ud fra de samme dele, så de ikke kan komme fra hinanden. Tekst udefra (stedets navn, e-mailadresser) bliver gjort uskadelig, før den kommer i HTML. Logoet er en lille PNG, der følger med mailen som indlejret billede (`logo-png.ts`), så den vises uden at hente noget fra en server og altid er med i buildet. `sendMail` kan nu også sende HTML og vedhæftninger. Teksten er let omskrevet til "Tryk på knappen", men har samme indhold og de samme frister som før. Ingen skemaændring og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Alle seks mails har forsidens udseende (set som skærmbillede på 700 og 390 px, tre af mailene)
+- [x] Knap og linket som tekst under (set)
+- [x] Ren tekstudgave med samme indhold og link (kontrolleret i teksten)
+- [x] Tekst udefra kan ikke blive til HTML (afprøvet med et stednavn med `<b>` og en adresse med `<img>`)
+- [x] Kan læses på en telefon, og logoet ligger i selve mailen (set på 390 px)
+**Til makker:** Intet.
+**Opfølgning:** Mailene er ikke afprøvet i Mailpit eller i en rigtig indbakke (Gmail, Outlook, iPhone), fordi Docker ikke kørte. Gmail og Outlook ignorerer den hårde skygge, og mørk tilstand er slået fra i mailen (`color-scheme: light only`). Mailen følger altid standarddesignet og ikke stedets eget design. Mailens farver står som faste værdier i `template.ts` og skal følge med, hvis standarddesignet skifter.
+
 ## 2026-12-29 01:15 · Abdulcelil Sekerci · TAB-94 – "Legende og farverig" som standarddesign
 **Status:** Færdig (kan sættes til Færdig, når den er set live)
 **Branch:** TAB-94-default-design

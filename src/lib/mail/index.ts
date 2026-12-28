@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import type { Attachment } from "nodemailer/lib/mailer";
 
 // All settings come from environment variables, so nothing secret is in the code
 function createTransport() {
@@ -19,6 +20,8 @@ export async function sendMail(input: {
   to: string;
   subject: string;
   text: string;
+  html?: string;
+  attachments?: Attachment[];
 }) {
   await createTransport().sendMail({ from: process.env.MAIL_FROM, ...input });
 }

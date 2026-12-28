@@ -1,7 +1,7 @@
 import { and, eq, gt, lt, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { emailChangeToken, staffUser } from "@/lib/db/schema";
-import { sendMail } from "@/lib/mail";
+import { sendBrandedMail } from "@/lib/mail/template";
 import { generateToken, hashToken } from "./token";
 
 const TOKEN_HOURS = 24;
@@ -35,15 +35,26 @@ export async function sendEmailChangeMails(
 ) {
   const token = await createChangeToken(user.id, newEmail);
   const link = `${process.env.APP_URL}/confirm-email?token=${token}`;
-  await sendMail({
+  await sendBrandedMail({
     to: newEmail,
     subject: "Bekræft din nye e-mail til Tablefly Quiz",
-    text: `Hej\n\nFølg linket for at bruge denne e-mail til din Tablefly Quiz-konto (gælder i ${TOKEN_HOURS} timer):\n${link}\n\nHar du ikke bedt om det, kan du ignorere denne mail.`,
+    heading: "Bekræft din nye e-mail",
+    paragraphs: [
+      "Hej",
+      `Tryk på knappen for at bruge denne e-mail til din Tablefly Quiz-konto. Linket gælder i ${TOKEN_HOURS} timer.`,
+    ],
+    button: { label: "Bekræft e-mail", url: link },
+    small: "Har du ikke bedt om det, kan du ignorere denne mail.",
   });
-  await sendMail({
+  await sendBrandedMail({
     to: user.email,
     subject: "Der er bedt om at skifte e-mail på din Tablefly Quiz-konto",
-    text: `Hej\n\nDer er bedt om at skifte e-mailen på din konto til ${newEmail}. Din nuværende e-mail gælder, indtil den nye er bekræftet.\n\nHar du ikke selv gjort det, så skift din adgangskode med det samme.`,
+    heading: "Der er bedt om at skifte din e-mail",
+    paragraphs: [
+      "Hej",
+      `Der er bedt om at skifte e-mailen på din konto til ${newEmail}. Din nuværende e-mail gælder, indtil den nye er bekræftet.`,
+      "Har du ikke selv gjort det, så skift din adgangskode med det samme.",
+    ],
   });
 }
 

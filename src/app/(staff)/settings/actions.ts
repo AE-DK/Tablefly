@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { isValidEmail } from "@/lib/auth/email";
 import { createInvitation, sendInvitationMail } from "@/lib/auth/invitation";
-import { tooManyAttempts } from "@/lib/auth/rate-limit";
-import { requireStaffUser } from "@/lib/auth/session";
-import { findStaffUserByEmail } from "@/lib/db/staff";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { clearAttempts, tooManyAttempts } from "@/lib/auth/rate-limit";
+import { deleteOtherSessions, requireStaffUser } from "@/lib/auth/session";
+import { findStaffUserByEmail, setPasswordHash } from "@/lib/db/staff";
 import {
   removeVenueLogo,
   setDesignIfUnset,
@@ -99,4 +100,42 @@ export async function inviteQuizmaster(
 
   revalidatePath("/settings");
   return { sent: true };
+}
+
+export type PasswordState = { error: string } | { saved: true } | undefined;
+
+export async function changePassword(
+  _prev: PasswordState,
+  formData: FormData,
+): Promise<PasswordState> {
+  const user = await requireStaffUser();
+
+  const read = (name: string) => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : "";
+  };
+  const current = read("current");
+  const next = read("next");
+
+  // The upper limit stops someone from sending huge passwords to the hasher
+  if (next.length < 8 || next.length > 200) {
+    return { error: "Den nye adgangskode skal være mellem 8 og 200 tegn." };
+  }
+
+  // Someone at an unlocked computer must not be able to guess the current password
+  const key = `pwchange:${user.id}`;
+  if (tooManyAttempts(key, 5, 15 * 60 * 1000)) {
+    return { error: "For mange forsøg. Prøv igen om lidt." };
+  }
+
+  const account = await findStaffUserByEmail(user.email);
+  if (!account || !(await verifyPassword(account.passwordHash, current))) {
+    return { error: "Den nuværende adgangskode er forkert." };
+  }
+
+  clearAttempts(key);
+  await setPasswordHash(account.id, await hashPassword(next));
+  // Other browsers may belong to someone else, so they are logged out. This one stays.
+  await deleteOtherSessions(account.id);
+  return { saved: true };
 }

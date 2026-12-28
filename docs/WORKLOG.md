@@ -14,6 +14,17 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 23:50 · Abdulcelil Sekerci · TAB-92 – Indloggede sendes væk fra login og tilmelding
+**Status:** Færdig (kan sættes til Færdig, når den er set live)
+**Branch:** TAB-92-redirect-when-logged-in
+**Ændret:** `/login`, `/signup`, `/forgot` og `/resend` sender en indlogget quizmaster til oversigten. Siderne er pakket ind i `LoggedOutOnly` (`src/app/(staff)/logged-out-only.tsx`), som viser intet, mens den tjekker, så formularen ikke når at blinke frem. Handlingerne `login` og `signup` kalder `redirectIfLoggedIn()` (ny i `src/lib/auth/session.ts`), så et direkte kald, mens man er logget ind, hverken laver en ny session eller en ny konto. Siderne til aktivering, nulstilling og invitation er ikke ændret, fordi de åbnes fra et mailLink og skal virke, uanset om man er logget ind. Ingen skemaændring og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Indlogget bliver sendt til oversigten fra /login, /signup, /forgot og /resend (afprøvet)
+- [x] Direkte indsendelse af login, mens man er logget ind, giver ingen ny session (afprøvet). Samme tjek er sat på tilmelding, men en direkte indsendelse af tilmelding er ikke afprøvet
+- [x] Udloggede kan som før bruge siderne (afprøvet, og et almindeligt login virker)
+**Til makker:** Intet.
+**Opfølgning:** `/activate`, `/reset`, `/invite` og `/confirm-email` sender ikke indloggede væk med vilje. Accepterer en indlogget en invitation til et andet sted, får vedkommende en ny session der, og den gamle ligger tilbage til den udløber.
+
 ## 2026-12-28 23:15 · Abdulcelil Sekerci · TAB-91 – Sidemenu og skrivebordsvisning
 **Status:** Færdig (kan sættes til Færdig, når den er set på en rigtig computer)
 **Branch:** TAB-91-desktop-layout

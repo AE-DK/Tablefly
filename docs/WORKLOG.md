@@ -14,6 +14,22 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 14:00 · Abdulcelil Sekerci · TAB-79 – Backup og gendannelse af databasen
+**Status:** I gang
+**Branch:** TAB-79-backup
+**Ændret:** To scripts i `scripts/ops/`. `backup-db.sh` tager en `pg_dump` (custom-format) af databasen inde i Postgres-containeren, skriver den til en midlertidig fil, tjekker med `pg_restore --list`, at den kan læses, og flytter den først da på plads. Dumps ældre end 14 dage slettes. Mappen og filerne kan kun læses af root, fordi de indeholder e-mails og password-hashes. `restore-test.sh` gendanner den nyeste backup i en midlertidig database, sammenligner antal rækker i alle tabeller med den rigtige og sletter den midlertidige igen. På VM'en ligger scripts som `/usr/local/bin/tablefly-backup` og `/usr/local/bin/tablefly-restore-test`, og `/etc/cron.d/tablefly-backup` kører backuppen hver nat kl. 03:15 UTC. Backup-scriptet uploader desuden dumpet til Azure Blob Storage med `curl`, når `/etc/tablefly-backup.env` findes. Ny `docs/DRIFT.md` med hvordan man tjekker backuppen, afprøver den og gendanner. Beslutning 16 i `ARKITEKTUR.md` er opdateret med backup, gendannelse og VM-størrelsen og prisen. Ingen nye pakker, ingen skemaændringer.
+**Acceptkriterier:** TAB-79 har ingen faste kriterier i Jira. Det vi har sat som mål:
+- [x] Daglig backup af databasen (cron installeret og første backup taget: 32 kB, 13 tabeller)
+- [x] Gendannelsen er afprøvet (`tablefly-restore-test` mod produktionsbackuppen: alle 13 tabeller har samme antal rækker som den rigtige database, og den midlertidige database er væk bagefter)
+- [x] Backup uden for VM'en: hver backup uploades til Azure Blob Storage (kun skriveret, 30 dages lifecycle). Testet med en rigtig upload fra VM'en
+- [ ] Det første natlige cron-kørsel skal kontrolleres i morgen (`sudo tail /var/log/tablefly-backup.log`)
+- [ ] N6 målt mod produktion (sammen med Enes)
+**Til makker:** Intet skal køres. Der er ændret på VM'en (scripts og cron), men ikke på appen. Læs `docs/DRIFT.md`, hvis du skal gendanne, mens jeg ikke er der.
+**Opfølgning:**
+- SAS-tokenen til uploaden udløber 31. januar 2027 og skal fornyes (står i `DRIFT.md`).
+- Den fulde gendannelse (trin 4 til 6 i `DRIFT.md`: stop appen, slet og opret databasen, gendan, start) er ikke kørt på produktion, kun gendannelsen af dumpet.
+- Der er ingen besked, hvis cron-kørslen eller uploaden fejler. Man skal selv kigge i loggen.
+
 ## 2026-12-28 13:00 · Abdulcelil Sekerci · TAB-15 – Stillingen vises ved bordene (del 3: holdets telefon)
 **Status:** I gang
 **Branch:** TAB-15-team-standings

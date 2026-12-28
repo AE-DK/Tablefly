@@ -95,3 +95,9 @@ export async function requireStaffUser() {
   if (!user) redirect("/login");
   return user;
 }
+
+// For the pages and actions meant for someone who is not logged in (login, signup, ...).
+// A logged-in user is sent to the overview instead.
+export async function redirectIfLoggedIn() {
+  if (await getCurrentStaffUser()) redirect("/overview");
+}

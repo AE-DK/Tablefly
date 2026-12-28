@@ -14,7 +14,11 @@ import {
   sendPasswordResetMail,
 } from "@/lib/auth/password-reset";
 import { clearAttempts, tooManyAttempts } from "@/lib/auth/rate-limit";
-import { createSession, deleteSession } from "@/lib/auth/session";
+import {
+  createSession,
+  deleteSession,
+  redirectIfLoggedIn,
+} from "@/lib/auth/session";
 import {
   activateAccount,
   sendActivationMail,
@@ -74,6 +78,8 @@ export async function signup(
   _state: SignupState,
   formData: FormData,
 ): Promise<SignupState> {
+  // A direct call to the action while logged in must not log in as someone else
+  await redirectIfLoggedIn();
   const venueName = readText(formData, "venueName").trim();
   const email = readText(formData, "email").trim().toLowerCase();
   const password = readText(formData, "password");
@@ -110,6 +116,8 @@ export async function login(
   _state: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
+  // A direct call to the action while logged in must not log in as someone else
+  await redirectIfLoggedIn();
   const email = readText(formData, "email").trim().toLowerCase();
   const password = readText(formData, "password");
 

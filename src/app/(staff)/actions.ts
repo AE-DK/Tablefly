@@ -7,6 +7,7 @@ import {
   verifyPassword,
 } from "@/lib/auth/password";
 import { isValidEmail } from "@/lib/auth/email";
+import { confirmEmailChange } from "@/lib/auth/email-change";
 import { acceptInvitation } from "@/lib/auth/invitation";
 import {
   resetPassword,
@@ -230,4 +231,11 @@ export async function chooseNewPassword(
     return { error: "Linket er ugyldigt eller udløbet. Bed om et nyt link." };
   }
   return { done: true };
+}
+
+export async function confirmNewEmail(
+  _state: ActivateState,
+  formData: FormData,
+): Promise<ActivateState> {
+  return { activated: await confirmEmailChange(readText(formData, "token")) };
 }

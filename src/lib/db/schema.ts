@@ -97,6 +97,19 @@ export const passwordResetToken = pgTable("password_reset_token", {
   expiresAt: timestamp("expires_at").notNull(),
 });
 
+// A request to change e-mail. The new address only replaces the old one when the owner of
+// the new address has clicked the link, so the old address works until then.
+export const emailChangeToken = pgTable("email_change_token", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Only the hash is stored, same reason as for sessions
+  tokenHash: text("token_hash").notNull().unique(),
+  staffUserId: uuid("staff_user_id")
+    .notNull()
+    .references(() => staffUser.id, { onDelete: "cascade" }),
+  newEmail: text("new_email").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
 export const venueTable = pgTable(
   "table",
   {

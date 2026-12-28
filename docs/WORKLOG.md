@@ -14,6 +14,17 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 21:45 · Abdulcelil Sekerci · TAB-86 – Slet stedet og alle stedets data
+**Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
+**Branch:** TAB-86-delete-venue (bygger på TAB-85, PR #30)
+**Ændret:** Nederst under Indstillinger er der "Slet stedet" med adgangskode og et flueben. `deleteVenue` i `src/lib/db/venue.ts` sletter alt, der hører til stedet, i én transaktion (svar, hold, quizaftener, quizzer med spørgsmål og svarmuligheder, borde, quizmastere med sessioner, logo, invitationer og stedet). Bagefter fjernes cookien, og brugeren sendes til login. Stedet kommer fra den indloggede bruger (N4), og adgangskoden er begrænset til 5 forkerte forsøg pr. 15 minutter. Beslutning 30 i `ARKITEKTUR.md`. Ingen skemaændring og ingen nye pakker. `deleteVenue` rører rækker i Enes' tabeller (`quiz`, `quiz_night`), men ikke hans filer.
+**Acceptkriterier:**
+- [x] Jeg kan slette stedet efter at have skrevet min adgangskode og bekræftet, at det ikke kan fortrydes (afprøvet: uden flueben og med forkert adgangskode slettes intet)
+- [x] Alt, der hører til stedet, slettes: quizzer, spørgsmål, quizaftener, hold, svar, borde, logo, quizmastere og invitationer (afprøvet med data i alle tabeller: alle tæller 0 bagefter, og et andet sted er uændret)
+- [x] Bagefter er jeg logget ud, og stedets QR-koder viser en pæn besked (afprøvet)
+**Til makker:** Enes, kommer du med en ny tabel, der peger på `venue`, `quiz`, `quiz_night`, `team` eller `question`, så skriv det her, så jeg kan udvide `deleteVenue`. Ellers fejler sletningen (og ruller tilbage).
+**Opfølgning:** Kørende quizaftener får ingen besked om, at stedet slettes. Backups indeholder stedets data, til de udløber.
+
 ## 2026-12-28 21:00 · Abdulcelil Sekerci · TAB-85 – Skift e-mail
 **Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
 **Branch:** TAB-85-change-email (bygger på TAB-84, PR #29)

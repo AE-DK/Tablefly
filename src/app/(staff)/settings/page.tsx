@@ -4,6 +4,7 @@ import { requireStaffUser } from "@/lib/auth/session";
 import { findLogoVersion } from "@/lib/db/venue";
 import { resolveDesign } from "@/lib/designs";
 import { DesignPicker } from "./design-picker";
+import { DeleteVenueForm } from "./delete-venue-form";
 import { EmailForm } from "./email-form";
 import { LogoForm } from "./logo-form";
 import { PasswordForm } from "./password-form";
@@ -45,6 +46,8 @@ async function DesignSettings() {
           <EmailForm current={user.email} />
           <h2 className="mt-4 text-lg font-bold">Adgangskode</h2>
           <PasswordForm />
+          <h2 className="mt-4 text-lg font-bold text-danger">Slet stedet</h2>
+          <DeleteVenueForm venueName={user.venueName} />
         </>
       )}
     </div>

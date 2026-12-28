@@ -24,7 +24,6 @@ export const designs = [
     id: "clean",
     name: "Ren og neutral",
     description: "Lys, rolig og overskuelig. Passer til alle steder.",
-    // Must match the defaults in :root in globals.css
     tokens: {
       page: "#f3f5f8",
       card: "#ffffff",
@@ -67,6 +66,7 @@ export const designs = [
     name: "Legende og farverig",
     description:
       "Gul baggrund, sorte kanter og en hård skygge. Fuld af energi.",
+    // The default design. Must match the defaults in :root in globals.css
     tokens: {
       page: "#ffe9a8",
       card: "#ffffff",
@@ -233,7 +233,7 @@ export const designs = [
 
 export type DesignId = (typeof designs)[number]["id"];
 
-export const DEFAULT_DESIGN: DesignId = "clean";
+export const DEFAULT_DESIGN: DesignId = "playful";
 
 // The server uses this to reject a design that does not exist
 export function isDesignId(value: unknown): value is DesignId {

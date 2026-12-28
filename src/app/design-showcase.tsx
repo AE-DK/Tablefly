@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { designVariables, getDesign, type DesignId } from "@/lib/designs";
 
 // Four designs that look very different from each other
-const shown: DesignId[] = ["clean", "pub", "arcade", "nordic"];
+const shown: DesignId[] = ["playful", "pub", "arcade", "clean"];
 
 const answers = ["Mount Everest", "K2", "Kilimanjaro", "Mont Blanc"];
 

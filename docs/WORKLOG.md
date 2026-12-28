@@ -14,6 +14,19 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 23:15 · Abdulcelil Sekerci · TAB-91 – Sidemenu og skrivebordsvisning
+**Status:** Færdig (kan sættes til Færdig, når den er set på en rigtig computer)
+**Branch:** TAB-91-desktop-layout
+**Ændret:** Fra 1024 px bredde har alle personalesider en fast sidemenu (`src/app/(staff)/sidebar.tsx`) med stedets navn og logo, Oversigt, Borde og QR-koder, Quizzer, Indstillinger og Log ud. Den aktuelle side er markeret (`sidebar-links.tsx`). Menuen vises kun for en indlogget quizmaster, der har valgt design, og aldrig på en telefon eller ved udskrift. `StaffLayout` giver plads til menuen, og `PageShell` bliver bredere, starter øverst og skjuler navnet i toppen, når menuen er der. Det virker for alle sider, der bruger `PageShell`, så jeg har ikke rettet i Enes' filer (`quizzes/**`, `quiz-nights/**`). Oversigten viser valgene i tre kolonner, og "Log ud" og "Tilbage til oversigten" er skjult på computer, fordi menuen har dem. Ikonerne til menuen ligger nu i `src/components/icons.tsx`. Telefonvisningen er uændret. Ingen skemaændring og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Sidemenu på computer med den aktuelle side markeret (afprøvet på 1440 px: oversigt, borde, quizzer, indstillinger)
+- [x] Kun for indloggede med valgt design, aldrig på telefon (afprøvet: login uden menu, 390 px uden menu)
+- [x] Siderne er bredere og starter øverst (afprøvet)
+- [x] Menuen skjules ved udskrift (afprøvet med print-medie)
+- [x] Telefonvisningen er uændret (afprøvet på oversigten)
+**Til makker:** Enes, dine sider har fået sidemenuen uden ændringer i dine filer. Har du "Tilbage"-knapper til oversigten, kan de skjules på computer med `group-has-[[data-sidebar]]/app:lg:hidden`. Quizaftenens styring og storskærmen er ikke afprøvet på computer med menuen.
+**Opfølgning:** Indstillinger har stadig en liste som menu. En fast undermenu i siden ville passe bedre på computer. Tablets i bredformat under 1024 px får telefonvisningen.
+
 ## 2026-12-28 22:30 · Abdulcelil Sekerci · TAB-90 – Indstillinger delt op i afsnit
 **Status:** Færdig (kan sættes til Færdig, når den er set på en rigtig telefon)
 **Branch:** TAB-90-settings-sections (bygger på TAB-86, PR #31)

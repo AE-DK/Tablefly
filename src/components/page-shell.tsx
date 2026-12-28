@@ -14,9 +14,11 @@ export function PageShell({
 }) {
   return (
     <main
-      className={`mx-auto flex w-full flex-1 flex-col justify-center gap-6 px-4 py-10 ${wide ? "max-w-5xl" : "max-w-md"}`}
+      // With the side menu (computer, logged in) the page starts at the top, is wider, and
+      // the name is in the menu instead. "group/app" is set in the staff layout.
+      className={`mx-auto flex w-full flex-1 flex-col justify-center gap-6 px-4 py-10 group-has-[[data-sidebar]]/app:lg:justify-start group-has-[[data-sidebar]]/app:lg:px-10 group-has-[[data-sidebar]]/app:lg:py-12 ${wide ? "max-w-5xl" : "max-w-md group-has-[[data-sidebar]]/app:lg:max-w-3xl"}`}
     >
-      <p className="text-center text-lg font-bold tracking-tight text-accent">
+      <p className="text-center text-lg font-bold tracking-tight text-accent group-has-[[data-sidebar]]/app:lg:hidden">
         Tablefly Quiz
       </p>
       <Card>

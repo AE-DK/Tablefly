@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ButtonLink } from "@/components/button-link";
 import { Logo } from "@/components/logo";
 import { TextLink } from "@/components/text-link";
@@ -37,7 +38,9 @@ export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5">
-        <Logo className="text-lg" />
+        <Link href="/" aria-label="Tablefly Quiz, forsiden">
+          <Logo className="text-lg" />
+        </Link>
         <nav className="flex items-center gap-4" aria-label="Log ind og opret">
           <TextLink href="/login">
             Log ind
@@ -94,24 +97,20 @@ export default function Home() {
           </ol>
         </section>
 
-        <section className="border-y border-card-border bg-card">
-          <div className="mx-auto w-full max-w-6xl px-5 py-20">
-            <DesignShowcase
-              intro={
-                <div className="flex max-w-xl flex-col gap-3">
-                  <h2 className="text-3xl font-bold tracking-tight">
-                    Dit sted, dit udtryk
-                  </h2>
-                  <p className="text-lg text-muted">
-                    Vælg mellem {designs.length} designs, og tilføj jeres navn
-                    og logo. Her er fire af dem, som holdene ser dem på
-                    telefonen.
-                  </p>
-                </div>
-              }
-            />
-          </div>
-        </section>
+        <DesignShowcase
+          intro={
+            <div className="flex max-w-xl flex-col gap-3">
+              <h2 className="text-3xl font-bold tracking-tight">
+                Dit sted, dit udtryk
+              </h2>
+              <p className="text-lg text-muted">
+                Vælg mellem {designs.length} designs, og tilføj jeres navn
+                og logo. Her er fire af dem, som holdene ser dem på
+                telefonen. Rul ned, og se dem skifte.
+              </p>
+            </div>
+          }
+        />
 
         <section className="mx-auto w-full max-w-6xl px-5 py-16">
           <ul className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
@@ -148,7 +147,9 @@ export default function Home() {
 
       <footer className="border-t border-card-border">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 text-sm text-muted">
-          <Logo className="text-sm text-ink" />
+          <Link href="/" aria-label="Tablefly Quiz, forsiden">
+            <Logo className="text-sm text-ink" />
+          </Link>
           <TextLink href="/login">Log ind</TextLink>
         </div>
       </footer>

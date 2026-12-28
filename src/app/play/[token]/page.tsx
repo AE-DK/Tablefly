@@ -32,7 +32,7 @@ async function TableWelcome({
 
   if (!table) {
     return (
-      <PageShell title="Vi kan ikke finde bordet">
+      <PageShell logoLink={false} title="Vi kan ikke finde bordet">
         <p className="text-muted">
           QR-koden virker ikke. Prøv at scanne den igen, eller spørg personalet.
         </p>
@@ -61,7 +61,7 @@ async function TableWelcome({
       return (
         <>
           {design}
-          <PageShell title={team.name}>
+          <PageShell logoLink={false} title={team.name}>
             <div className="flex flex-col gap-4">
               <VenueHeader
                 venueId={table.venueId}
@@ -78,7 +78,7 @@ async function TableWelcome({
     return (
       <>
         {design}
-        <PageShell title={table.tableName}>
+        <PageShell logoLink={false} title={table.tableName}>
           <div className="flex flex-col gap-2">
             <VenueHeader
                 venueId={table.venueId}
@@ -109,7 +109,7 @@ async function TableWelcome({
     return (
       <>
         {design}
-        <PageShell title={team.name}>
+        <PageShell logoLink={false} title={team.name}>
           <div className="flex flex-col gap-4">
             <VenueHeader
                 venueId={table.venueId}
@@ -166,7 +166,7 @@ async function TableWelcome({
   return (
     <>
       {design}
-      <PageShell title={table.tableName}>
+      <PageShell logoLink={false} title={table.tableName}>
         <div className="flex flex-col gap-4">
           <VenueHeader
                 venueId={table.venueId}

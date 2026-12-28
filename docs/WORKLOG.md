@@ -14,6 +14,18 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 22:30 · Abdulcelil Sekerci · TAB-90 – Indstillinger delt op i afsnit
+**Status:** Færdig (kan sættes til Færdig, når den er set på en rigtig telefon)
+**Branch:** TAB-90-settings-sections (bygger på TAB-86, PR #31)
+**Ændret:** `/settings` er nu en oversigt med fem valg: Design, Sted (navn og logo), Quizmastere, Min konto (e-mail og adgangskode) og Slet stedet (rød). Hvert emne har sin egen side (`/settings/design`, `venue`, `team`, `account`, `delete`) med "Tilbage til indstillinger" (`subpage.tsx`). Første gang efter aktivering ser man stadig kun designvalget med "Spring over". Ingen funktion er ændret, kun placeringen. Tilbage-knappen er flyttet fra designvælgeren til den fælles ramme. `saveDesign` og `skipDesign` kalder ikke længere `revalidatePath`: ellers erstattede siden sig selv med oversigten, før vælgeren nåede at åbne `/overview`. Vælgeren indlæser siden forfra i forvejen, så alt renderes alligevel. Ingen skemaændring og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Oversigt med et valg for hvert emne (afprøvet på 390 px bredde)
+- [x] Hvert emne har sin egen side med vej tilbage (afprøvet, også at siderne kræver login)
+- [x] Første gang vælges design først, og man kan springe over (afprøvet)
+- [x] Alt virker som før (afprøvet: omdøb af sted og gem af design fra de nye sider)
+**Til makker:** Intet.
+**Opfølgning:** Logo-upload, invitation og sletning af stedet er ikke afprøvet igen fra de nye sider (koden er uændret, kun flyttet). Ingen ikoner på valgene endnu.
+
 ## 2026-12-28 21:45 · Abdulcelil Sekerci · TAB-86 – Slet stedet og alle stedets data
 **Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
 **Branch:** TAB-86-delete-venue (bygger på TAB-85, PR #30)

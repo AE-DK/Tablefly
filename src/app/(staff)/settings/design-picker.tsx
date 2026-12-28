@@ -3,8 +3,6 @@
 import { useActionState, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { Button } from "@/components/button";
-import { ButtonLink } from "@/components/button-link";
-import { ArrowLeftIcon } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import {
   designVariables,
@@ -87,15 +85,6 @@ export function DesignPicker({
   return (
     <form action={action} className="flex flex-col gap-6">
       <input type="hidden" name="design" value={selected} />
-
-      {!firstTime && (
-        <div>
-          <ButtonLink href="/overview">
-            <ArrowLeftIcon />
-            Tilbage til oversigten
-          </ButtonLink>
-        </div>
-      )}
 
       <div
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"

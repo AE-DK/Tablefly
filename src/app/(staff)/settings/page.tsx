@@ -1,64 +1,106 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { ButtonLink } from "@/components/button-link";
+import { ArrowLeftIcon } from "@/components/icons";
 import { PageShell } from "@/components/page-shell";
 import { requireStaffUser } from "@/lib/auth/session";
-import { findLogoVersion } from "@/lib/db/venue";
 import { resolveDesign } from "@/lib/designs";
 import { DesignPicker } from "./design-picker";
-import { DeleteVenueForm } from "./delete-venue-form";
-import { EmailForm } from "./email-form";
-import { LogoForm } from "./logo-form";
-import { PasswordForm } from "./password-form";
-import { StaffSection } from "./staff-section";
-import { VenueNameForm } from "./venue-name-form";
+
+const topics = [
+  {
+    href: "/settings/design",
+    title: "Design",
+    text: "Hvordan holdenes skærme og jeres sider ser ud.",
+  },
+  {
+    href: "/settings/venue",
+    title: "Sted",
+    text: "Stedets navn og logo.",
+  },
+  {
+    href: "/settings/team",
+    title: "Quizmastere",
+    text: "Hvem der har adgang, og invitationer.",
+  },
+  {
+    href: "/settings/account",
+    title: "Min konto",
+    text: "Din e-mail og din adgangskode.",
+  },
+];
 
 // Reading the session cookie is runtime data, so it must sit inside <Suspense>
-async function DesignSettings() {
+async function SettingsContent() {
   const user = await requireStaffUser();
-  // null means the venue has not chosen yet: this is the first visit
-  const firstTime = user.venueDesign === null;
-  const logoVersion = await findLogoVersion(user.venueId);
+
+  // null means the venue has not chosen a design yet: the first visit after activation.
+  // Then the design is the only thing to do here, and it can be skipped.
+  if (user.venueDesign === null) {
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-muted">
+          Vælg et design til jeres skærme. Du kan altid ændre det senere under
+          Indstillinger.
+        </p>
+        <DesignPicker current={resolveDesign(null)} firstTime />
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted">
-        {firstTime
-          ? "Vælg et design til jeres skærme. Du kan altid ændre det senere under Indstillinger."
-          : "Vælg det design, som holdenes skærme og jeres egne sider skal have."}
-      </p>
-      <DesignPicker
-        current={resolveDesign(user.venueDesign)}
-        firstTime={firstTime}
-      />
-      {/* On the first visit the venue only chooses a design, so the page stays short */}
-      {!firstTime && (
-        <>
-          <h2 className="mt-4 text-lg font-bold">Stedets navn</h2>
-          <VenueNameForm name={user.venueName} />
-          <h2 className="mt-4 text-lg font-bold">Logo</h2>
-          <LogoForm
-            venueId={user.venueId}
-            venueName={user.venueName}
-            logoVersion={logoVersion}
-          />
-          <h2 className="mt-4 text-lg font-bold">Quizmastere</h2>
-          <StaffSection />
-          <h2 className="mt-4 text-lg font-bold">E-mail</h2>
-          <EmailForm current={user.email} />
-          <h2 className="mt-4 text-lg font-bold">Adgangskode</h2>
-          <PasswordForm />
-          <h2 className="mt-4 text-lg font-bold text-danger">Slet stedet</h2>
-          <DeleteVenueForm venueName={user.venueName} />
-        </>
-      )}
+    <div className="flex flex-col gap-6">
+      <div>
+        <ButtonLink href="/overview">
+          <ArrowLeftIcon />
+          Tilbage til oversigten
+        </ButtonLink>
+      </div>
+      <nav aria-label="Indstillinger" className="flex flex-col gap-3">
+        {topics.map((topic) => (
+          <TopicLink key={topic.href} {...topic} />
+        ))}
+        <TopicLink
+          href="/settings/delete"
+          title="Slet stedet"
+          text="Slet stedet og alt, der hører til."
+          danger
+        />
+      </nav>
     </div>
+  );
+}
+
+function TopicLink({
+  href,
+  title,
+  text,
+  danger = false,
+}: {
+  href: string;
+  title: string;
+  text: string;
+  danger?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex flex-col gap-0.5 rounded-control border border-card-border bg-card px-4 py-3 transition hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <span className={`text-base font-semibold ${danger ? "text-danger" : ""}`}>
+        {title}
+      </span>
+      <span className="text-sm text-muted">{text}</span>
+    </Link>
   );
 }
 
 export default function SettingsPage() {
   return (
+    // The design choices are shown side by side, so the first visit needs the wide frame
     <PageShell title="Indstillinger" wide>
       <Suspense fallback={<p className="text-sm text-muted">Henter...</p>}>
-        <DesignSettings />
+        <SettingsContent />
       </Suspense>
     </PageShell>
   );

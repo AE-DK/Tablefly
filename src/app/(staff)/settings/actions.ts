@@ -45,8 +45,9 @@ export async function saveDesign(
   if (!isDesignId(design)) return { error: "Det design findes ikke." };
 
   await setVenueDesign(user.venueId, design);
-  // The layout puts the design on every staff page, so it must be rendered again
-  revalidatePath("/", "layout");
+  // No revalidatePath here: the picker loads /overview afresh when it sees "saved", which
+  // renders every page again. Revalidating would also swap this page for the settings
+  // overview (the design is no longer unset) before the picker could do that.
   return { saved: true };
 }
 
@@ -54,7 +55,7 @@ export async function saveDesign(
 export async function skipDesign(): Promise<SaveDesignState> {
   const user = await requireStaffUser();
   await setDesignIfUnset(user.venueId, DEFAULT_DESIGN);
-  revalidatePath("/", "layout");
+  // No revalidatePath, for the same reason as in saveDesign
   return { saved: true };
 }
 

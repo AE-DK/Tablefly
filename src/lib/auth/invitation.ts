@@ -2,7 +2,7 @@ import { and, eq, gt, lt, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { staffInvitation, staffUser, venue } from "@/lib/db/schema";
 import { findStaffUserByEmail } from "@/lib/db/staff";
-import { sendMail } from "@/lib/mail";
+import { sendBrandedMail } from "@/lib/mail/template";
 import { generateToken, hashToken } from "./token";
 
 const INVITATION_DAYS = 7;
@@ -38,10 +38,16 @@ export async function sendInvitationMail(input: {
   token: string;
 }) {
   const link = `${process.env.APP_URL}/invite?token=${input.token}`;
-  await sendMail({
+  await sendBrandedMail({
     to: input.email,
     subject: `${input.venueName} har inviteret dig til Tablefly Quiz`,
-    text: `Hej\n\n${input.venueName} har givet dig adgang til at lave og styre quizzer på Tablefly Quiz. Følg linket og vælg en adgangskode (gælder i ${INVITATION_DAYS} dage):\n${link}\n\nKender du ikke ${input.venueName}, kan du ignorere denne mail.`,
+    heading: "Du er inviteret",
+    paragraphs: [
+      "Hej",
+      `${input.venueName} har givet dig adgang til at lave og styre quizzer på Tablefly Quiz. Tryk på knappen og vælg en adgangskode. Linket gælder i ${INVITATION_DAYS} dage.`,
+    ],
+    button: { label: "Vælg adgangskode", url: link },
+    small: `Kender du ikke ${input.venueName}, kan du ignorere denne mail.`,
   });
 }
 

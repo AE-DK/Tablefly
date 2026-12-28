@@ -1,7 +1,7 @@
 import { and, eq, gt, lt, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { emailVerificationToken, staffUser } from "@/lib/db/schema";
-import { sendMail } from "@/lib/mail";
+import { sendBrandedMail } from "@/lib/mail/template";
 import { generateToken, hashToken } from "./token";
 
 const TOKEN_HOURS = 24;
@@ -29,18 +29,30 @@ async function createVerificationToken(staffUserId: string) {
 export async function sendActivationMail(user: { id: string; email: string }) {
   const token = await createVerificationToken(user.id);
   const link = `${process.env.APP_URL}/activate?token=${token}`;
-  await sendMail({
+  await sendBrandedMail({
     to: user.email,
     subject: "Aktivér din Tablefly Quiz-konto",
-    text: `Hej\n\nFølg linket for at aktivere din konto (gælder i ${TOKEN_HOURS} timer):\n${link}\n\nHar du ikke oprettet en konto hos Tablefly Quiz, kan du ignorere denne mail.`,
+    heading: "Aktivér din konto",
+    paragraphs: [
+      "Hej",
+      `Tryk på knappen for at aktivere din konto. Linket gælder i ${TOKEN_HOURS} timer.`,
+    ],
+    button: { label: "Aktivér konto", url: link },
+    small: "Har du ikke oprettet en konto hos Tablefly Quiz, kan du ignorere denne mail.",
   });
 }
 
 async function sendAlreadyRegisteredMail(email: string) {
-  await sendMail({
+  await sendBrandedMail({
     to: email,
     subject: "Du har allerede en Tablefly Quiz-konto",
-    text: `Hej\n\nNogen forsøgte at oprette en konto med denne e-mail, men du har allerede en. Log ind her:\n${process.env.APP_URL}/login\n\nHar du ikke selv gjort det, kan du ignorere denne mail.`,
+    heading: "Du har allerede en konto",
+    paragraphs: [
+      "Hej",
+      "Nogen forsøgte at oprette en konto med denne e-mail, men du har allerede en.",
+    ],
+    button: { label: "Log ind", url: `${process.env.APP_URL}/login` },
+    small: "Har du ikke selv gjort det, kan du ignorere denne mail.",
   });
 }
 

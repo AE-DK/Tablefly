@@ -9,11 +9,13 @@ import {
   getQuizNightForTeams,
 } from "@/lib/db/quiz-nights";
 import { findTableByToken } from "@/lib/db/tables";
+import { getStandings } from "@/lib/db/standings";
 import { findTeamAtTable, findTeamByToken } from "@/lib/db/teams";
 import { resolveDesign } from "@/lib/designs";
 import { LiveRefresh } from "@/lib/realtime/live-refresh";
 import { AnswerForm } from "./answer-form";
 import { JoinForm, RejoinForm } from "./join-form";
+import { Standing } from "./standing";
 import { TEAM_COOKIE, TOKEN_FORMAT } from "./team-cookie";
 
 // params and cookies are runtime data, so they are read inside <Suspense>
@@ -40,7 +42,34 @@ async function TableWelcome({
   const design = <DesignStyle design={resolveDesign(table.venueDesign)} />;
   const quizNight = await findActiveQuizNight(table.venueId);
 
+  // The team is found from the cookie. It only counts if it belongs to this table, so
+  // another table's cookie is ignored. The quiz night comes from the team, never from
+  // the client.
+  const teamToken = (await cookies()).get(TEAM_COOKIE)?.value;
+  const foundTeam = teamToken ? await findTeamByToken(teamToken) : undefined;
+  const team = foundTeam?.tableId === table.tableId ? foundTeam : undefined;
+
   if (!quizNight) {
+    // The quiz is over: the team that played it still sees how it went. The quiz night
+    // is no longer "active", so we ask for the team's own quiz night.
+    const last = team
+      ? await getQuizNightForTeams(team.quizNightId)
+      : undefined;
+    if (team && last?.status === "finished") {
+      const standings = await getStandings(team.quizNightId);
+      return (
+        <>
+          {design}
+          <PageShell title={team.name}>
+            <div className="flex flex-col gap-4">
+              <p className="text-lg font-semibold">{table.venueName}</p>
+              <Notice tone="info">Tak for i aften!</Notice>
+              <Standing rows={standings} teamId={team.id} final />
+            </div>
+          </PageShell>
+        </>
+      );
+    }
     return (
       <>
         {design}
@@ -57,15 +86,7 @@ async function TableWelcome({
     );
   }
 
-  // The team is found from the cookie. It only counts if it belongs to this table in
-  // the quiz night that is going on now, so an old cookie or another table's cookie
-  // is ignored.
-  const teamToken = (await cookies()).get(TEAM_COOKIE)?.value;
-  const team = teamToken ? await findTeamByToken(teamToken) : undefined;
-  const isOurTeam =
-    team?.quizNightId === quizNight.id && team.tableId === table.tableId;
-
-  if (isOurTeam) {
+  if (team && team.quizNightId === quizNight.id) {
     // Without the correct answer: only the status, the question and its options
     const current = await getQuizNightForTeams(quizNight.id);
     const question = current?.currentQuestion;
@@ -114,6 +135,12 @@ async function TableWelcome({
                   </p>
                 )}
               </>
+            )}
+            {current?.status === "closed" && (
+              <Standing
+                rows={await getStandings(quizNight.id)}
+                teamId={team.id}
+              />
             )}
           </div>
           <LiveRefresh quizNightId={quizNight.id} />

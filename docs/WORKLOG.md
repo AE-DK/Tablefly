@@ -14,6 +14,18 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 13:00 · Abdulcelil Sekerci · TAB-15 – Stillingen vises ved bordene (del 3: holdets telefon)
+**Status:** I gang
+**Branch:** TAB-15-team-standings
+**Ændret:** Holdets side (`/play/[token]`) viser nu stillingen, som Enes bad om i sin worklog-post. Ny `standing.tsx`: holdets egen placering i en sætning ("I er nr. 3 af 7 med 1 point") og de fem bedste hold under, med holdets egen række markeret. Er holdet uden for de fem bedste, kommer "..." og holdets egen række efter dem. Stillingen vises, når svarene er lukket (`closed`). Når quizzen er slut (`finished`), står der "Tak for i aften!" og "I blev nr. 3 af 7 med 1 point" med samme liste. Siden bruger `getStandings(team.quizNightId)` fra Enes' `standings.ts`, og `quizNightId` kommer fra holdet, som er fundet med cookien. En afsluttet quizaften er ikke længere "aktiv", så siden slår holdets egen quizaften op, når der ingen aktiv er. Holdets cookie skal høre til bordet, ellers bliver den ignoreret. Ingen skemaændringer, ingen migration og ingen nye pakker. Ændrer ikke i Enes' filer.
+**Acceptkriterier:**
+- [x] TAB-15: Stillingen vises ved bordene (afprøvet i Chrome mod produktionsbilledet med to telefon-profiler: skjult, mens spørgsmålet er åbent, vist i `closed` med rigtig placering for begge hold, `...` og egen række ved syv hold, "Tak for i aften!" med slutplacering i `finished`, en anden bords hold ser ikke stillingen, og en ny quizaften nulstiller siden til "Kom med")
+- [ ] TAB-15 (N6): Svar hos quizmasteren inden for ét sekund er målt lokalt (Enes, median 50 ms). Målingen mod tablefly.projekter.tech er ikke lavet endnu
+**Til makker:** Intet skal køres. Jeg har brugt `getStandings` uden at ændre den. Stillingen på telefonen kan ikke afsløre det rigtige svar, fordi svar på det åbne spørgsmål ikke tæller med (din kommentar i `standings.ts`).
+**Opfølgning:**
+- Holdet ser stillingen først, når quizmasteren viser svaret. I `open` er den skjult.
+- Efter at en quiz er slut, kan holdet kun se slutstillingen, til holdets cookie udløber (24 timer) eller en ny quiz starter.
+
 ## 2026-12-27 18:50 · Enes · TAB-9 – Quizmaster får et AI-udkast (del 1: AI bag ét interface og test af tre modeller, med TAB-11)
 **Status:** I gang
 **Branch:** TAB-9-ai-model-test

@@ -1,7 +1,7 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { generateToken } from "@/lib/auth/token";
 import { db } from "./index";
-import { venue, venueLogo, venueTable } from "./schema";
+import { team, venue, venueLogo, venueTable } from "./schema";
 
 export function listTables(venueId: string) {
   return db
@@ -43,4 +43,50 @@ export async function findTableByToken(qrToken: string) {
     .leftJoin(venueLogo, eq(venueLogo.venueId, venue.id))
     .where(eq(venueTable.qrToken, qrToken));
   return row;
+}
+
+// The venue is part of every condition, so a venue can only change its own tables (N4).
+// The QR token stays the same, so codes that are already printed keep working.
+export async function renameTable(venueId: string, tableId: string, name: string) {
+  const [taken] = await db
+    .select({ id: venueTable.id })
+    .from(venueTable)
+    .where(
+      and(
+        eq(venueTable.venueId, venueId),
+        eq(venueTable.name, name),
+        ne(venueTable.id, tableId),
+      ),
+    );
+  if (taken) return "exists";
+
+  const updated = await db
+    .update(venueTable)
+    .set({ name })
+    .where(and(eq(venueTable.id, tableId), eq(venueTable.venueId, venueId)))
+    .returning({ id: venueTable.id });
+  return updated.length > 0 ? "renamed" : "not-found";
+}
+
+// A table that has had a team cannot be deleted: the team and its answers belong to a
+// quiz night that is part of the venue's history (see decision 28). One statement, so a
+// team that joins at the same moment cannot be missed.
+export async function deleteTable(venueId: string, tableId: string) {
+  const deleted = await db
+    .delete(venueTable)
+    .where(
+      and(
+        eq(venueTable.id, tableId),
+        eq(venueTable.venueId, venueId),
+        sql`not exists (select 1 from ${team} where ${team.tableId} = ${venueTable.id})`,
+      ),
+    )
+    .returning({ id: venueTable.id });
+  if (deleted.length > 0) return "deleted";
+
+  const [stillThere] = await db
+    .select({ id: venueTable.id })
+    .from(venueTable)
+    .where(and(eq(venueTable.id, tableId), eq(venueTable.venueId, venueId)));
+  return stillThere ? "has-teams" : "not-found";
 }

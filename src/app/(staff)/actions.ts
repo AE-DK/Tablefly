@@ -6,6 +6,8 @@ import {
   verifyAgainstDummy,
   verifyPassword,
 } from "@/lib/auth/password";
+import { isValidEmail } from "@/lib/auth/email";
+import { acceptInvitation } from "@/lib/auth/invitation";
 import { clearAttempts, tooManyAttempts } from "@/lib/auth/rate-limit";
 import { createSession, deleteSession } from "@/lib/auth/session";
 import {
@@ -31,6 +33,7 @@ export type LoginState =
 
 export type ResendState = { sent: boolean } | undefined;
 export type ActivateState = { activated: boolean } | undefined;
+export type AcceptInviteState = { error: string } | undefined;
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
@@ -38,10 +41,6 @@ const ONE_HOUR = 60 * 60 * 1000;
 function readText(formData: FormData, name: string) {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
-}
-
-function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
 }
 
 // A mail that fails to send must not change what the page answers, so we only log it
@@ -161,4 +160,28 @@ export async function activate(
 ): Promise<ActivateState> {
   const token = readText(formData, "token");
   return { activated: await activateAccount(token) };
+}
+
+export async function acceptInvite(
+  _state: AcceptInviteState,
+  formData: FormData,
+): Promise<AcceptInviteState> {
+  const token = readText(formData, "token");
+  const password = readText(formData, "password");
+
+  // The upper limit stops someone from sending huge passwords to the hasher
+  if (password.length < 8 || password.length > 200) {
+    return { error: "Adgangskoden skal være mellem 8 og 200 tegn." };
+  }
+
+  const user = await acceptInvitation(token, await hashPassword(password));
+  if (!user) {
+    return {
+      error:
+        "Linket er ugyldigt eller udløbet, eller e-mailen har allerede en konto. Bed stedet om en ny invitation.",
+    };
+  }
+
+  await createSession(user.id);
+  redirect("/overview");
 }

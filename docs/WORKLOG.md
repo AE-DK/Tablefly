@@ -14,6 +14,19 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 17:00 · Abdulcelil Sekerci · TAB-20 – Flere quizmastere på samme konto
+**Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
+**Branch:** TAB-20-multiple-staff
+**Ændret:** Under Indstillinger er der en sektion "Quizmastere": den viser, hvem der har adgang og hvem der er inviteret, og et felt til at invitere en quizmaster med e-mail. Invitationen gemmes i den nye tabel `staff_invitation` (migration `0012`, kun en hash af nøglen, gyldig i 7 dage). Den inviterede får en mail med et link til `/invite`, vælger en adgangskode og trykker på en knap. Så oprettes kontoen på samme sted med e-mailen bekræftet, linket kan ikke bruges igen, og brugeren bliver logget ind. Der var ikke brug for ny logik i quizsiderne: quizzer, borde og indstillinger hører til stedet (`venue_id`), så alle med adgang ser og styrer det samme. `isValidEmail` er flyttet til `src/lib/auth/email.ts`, så to filer kan bruge den (lille ændring i `(staff)/actions.ts`). Beslutning 26 i `ARKITEKTUR.md`. Ingen nye pakker.
+**Acceptkriterier:**
+- [x] Stedet kan give en quizmaster adgang til kontoen (afprøvet: invitation, mail i Mailpit, kontoen oprettes, brugeren kan logge ind)
+- [x] En quizmaster med adgang kan oprette og styre stedets quizzer (afprøvet: den inviterede ser stedets quiz og kan lave en ny, som stedets første bruger ser)
+**Til makker:** Enes, intet at gøre. Der er en ny migration (`0012`), så kør `npm run db:migrate`. Dine sider bruger allerede stedet fra den indloggede bruger, og det er det, der gør, at alle på stedet ser de samme quizzer.
+**Opfølgning:**
+- Der er ingen måde at fjerne en quizmaster eller trække en invitation tilbage, kun at lade den udløbe. Alle med adgang kan også invitere flere (ingen roller).
+- En e-mail med en konto kan ikke inviteres, fordi en konto hører til ét sted. Siden svarer det samme, så vi ikke afslører, hvilke e-mails der har en konto, men der sendes ingen mail.
+- Afprøvet med den byggede app, en midlertidig database og Mailpit i headless Chrome. Mailen i produktion (Brevo) er ikke afprøvet med en invitation.
+
 ## 2026-12-28 15:00 · Abdulcelil Sekerci · TAB-18 – Stedets navn og logo
 **Status:** I gang
 **Branch:** TAB-18-venue-logo

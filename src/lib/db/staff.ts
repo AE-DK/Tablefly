@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { db } from "./index";
-import { staffUser, venue } from "./schema";
+import { staffInvitation, staffUser, venue } from "./schema";
 
 export async function findStaffUserByEmail(email: string) {
   const [user] = await db
@@ -31,4 +31,27 @@ export async function createVenueWithStaffUser(input: {
       .returning();
     return newUser;
   });
+}
+
+export function listStaffUsers(venueId: string) {
+  return db
+    .select({ id: staffUser.id, email: staffUser.email })
+    .from(staffUser)
+    .where(eq(staffUser.venueId, venueId))
+    .orderBy(asc(staffUser.createdAt));
+}
+
+// The database reads the clock, not JavaScript (see getCurrentStaffUser): Next refuses
+// new Date() in a page that is rendered ahead of time. expires_at is stored as UTC.
+export function listPendingInvitations(venueId: string) {
+  return db
+    .select({ id: staffInvitation.id, email: staffInvitation.email })
+    .from(staffInvitation)
+    .where(
+      and(
+        eq(staffInvitation.venueId, venueId),
+        gt(staffInvitation.expiresAt, sql`(now() at time zone 'utc')`),
+      ),
+    )
+    .orderBy(asc(staffInvitation.createdAt));
 }

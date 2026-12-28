@@ -49,6 +49,23 @@ export const staffUser = pgTable("staff_user", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// A venue invites a quizmaster by e-mail; the invited person sets a password via the link
+export const staffInvitation = pgTable(
+  "staff_invitation",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    venueId: uuid("venue_id")
+      .notNull()
+      .references(() => venue.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    // Only the hash is stored, same reason as for sessions
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [unique("staff_invitation_venue_email").on(t.venueId, t.email)],
+);
+
 export const session = pgTable("session", {
   id: uuid("id").primaryKey().defaultRandom(),
   // We store a hash of the cookie token, so a leaked database cannot be used to log in

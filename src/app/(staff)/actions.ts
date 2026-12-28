@@ -8,6 +8,10 @@ import {
 } from "@/lib/auth/password";
 import { isValidEmail } from "@/lib/auth/email";
 import { acceptInvitation } from "@/lib/auth/invitation";
+import {
+  resetPassword,
+  sendPasswordResetMail,
+} from "@/lib/auth/password-reset";
 import { clearAttempts, tooManyAttempts } from "@/lib/auth/rate-limit";
 import { createSession, deleteSession } from "@/lib/auth/session";
 import {
@@ -34,6 +38,8 @@ export type LoginState =
 export type ResendState = { sent: boolean } | undefined;
 export type ActivateState = { activated: boolean } | undefined;
 export type AcceptInviteState = { error: string } | undefined;
+export type ForgotState = { sent: boolean } | undefined;
+export type ResetState = { error: string } | { done: true } | undefined;
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
@@ -184,4 +190,44 @@ export async function acceptInvite(
 
   await createSession(user.id);
   redirect("/overview");
+}
+
+export async function requestPasswordReset(
+  _state: ForgotState,
+  formData: FormData,
+): Promise<ForgotState> {
+  const email = readText(formData, "email").trim().toLowerCase();
+
+  if (isValidEmail(email)) {
+    const user = await findStaffUserByEmail(email);
+    // Only an activated account gets a link. Limited per e-mail, so nobody can use us
+    // to flood someone's inbox.
+    if (
+      user?.emailVerifiedAt &&
+      !tooManyAttempts(`reset:${user.email}`, 3, ONE_HOUR)
+    ) {
+      await trySend(() => sendPasswordResetMail(user));
+    }
+  }
+
+  // Same answer whether the e-mail exists or not
+  return { sent: true };
+}
+
+export async function chooseNewPassword(
+  _state: ResetState,
+  formData: FormData,
+): Promise<ResetState> {
+  const token = readText(formData, "token");
+  const password = readText(formData, "password");
+
+  // The upper limit stops someone from sending huge passwords to the hasher
+  if (password.length < 8 || password.length > 200) {
+    return { error: "Adgangskoden skal være mellem 8 og 200 tegn." };
+  }
+
+  if (!(await resetPassword(token, await hashPassword(password)))) {
+    return { error: "Linket er ugyldigt eller udløbet. Bed om et nyt link." };
+  }
+  return { done: true };
 }

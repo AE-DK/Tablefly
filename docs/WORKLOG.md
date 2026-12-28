@@ -14,6 +14,20 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 18:00 · Abdulcelil Sekerci · TAB-80 – Nulstil glemt adgangskode
+**Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
+**Branch:** TAB-80-forgot-password
+**Ændret:** Nyt link "Glemt adgangskode?" på login-siden. `/forgot` sender et engangslink (60 minutter, kun en hash gemmes i den nye tabel `password_reset_token`, migration `0013`), og `/reset` lader brugeren vælge en ny adgangskode. Siden svarer det samme, uanset om e-mailen har en konto. Alle kontoens sessioner slettes, når adgangskoden er skiftet. Grænse på 3 mails i timen pr. e-mail. Ny hjælpefunktion `deleteAllSessions` (og `deleteOtherSessions` til TAB-81) i `src/lib/auth/session.ts`. Beslutning 27 i `ARKITEKTUR.md`. Ingen nye pakker.
+**Acceptkriterier:**
+- [x] På login-siden kan jeg bede om et link til at nulstille adgangskoden med min e-mail
+- [x] Siden svarer det samme, uanset om e-mailen har en konto (afprøvet: samme tekst, ingen mail til ukendt adresse)
+- [x] Linket virker én gang og udløber efter kort tid (afprøvet: brugt link og udløbet link afvises)
+- [x] Efter nulstilling er alle gamle sessioner afsluttet (afprøvet: en logget ind session sendes til login)
+**Til makker:** Intet. Ny migration (`0013`), så kør `npm run db:migrate`.
+**Opfølgning:**
+- Kun aktiverede konti kan nulstille. En konto, der aldrig blev aktiveret, bruger "Send aktiveringsmailen igen".
+- Mailen i produktion (Brevo) er ikke afprøvet med nulstilling, kun Mailpit lokalt.
+
 ## 2026-12-28 17:00 · Abdulcelil Sekerci · TAB-20 – Flere quizmastere på samme konto
 **Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
 **Branch:** TAB-20-multiple-staff

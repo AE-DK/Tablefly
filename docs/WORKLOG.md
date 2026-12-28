@@ -14,6 +14,20 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-29 00:30 · Abdulcelil Sekerci · TAB-93 – Landingsside, logo og fanebladsikon
+**Status:** Færdig (kan sættes til Færdig, når den er set på en rigtig telefon og computer)
+**Branch:** TAB-93-landing-page
+**Ændret:** Forsiden `/` er ikke længere Next.js' skabelon, men en landingsside (`src/app/page.tsx`) med overskrift og knapper (Opret konto, Log ind), "Sådan virker det" i tre trin, et afsnit "Dit sted, dit udtryk" med fire designs som telefonskærm, man kan skifte imellem (`design-showcase.tsx`: Ren og neutral, Varm pub-stemning, Retro arkade og Nordisk pastel), fire korte punkter og en afsluttende opfordring. Der står intet om pris og ingen tal eller kundenavne. Nyt logo (`src/components/logo.tsx`): et spørgsmålstegn med vinger, tegnet som SVG og med designets farver, så det følger stedets design. Det bruges på forsiden, på log ind-siderne og øverst i sidemenuen. Fanebladet bruger `src/app/icon.svg`, og `apple-icon.png` er til hjemmeskærmen. `favicon.ico` og skabelonens billeder i `public/` er fjernet. Titel og beskrivelse er sat. Ingen nye pakker.
+**Acceptkriterier:**
+- [x] Forsiden forklarer Tablefly Quiz kort og minimalistisk, også at gæster hverken skal bruge app eller login (afprøvet)
+- [x] Fire designs som telefonskærme, man kan skifte imellem (afprøvet: farverne ændrer sig)
+- [x] Knapper til Opret konto og Log ind, intet om pris (afprøvet)
+- [x] Logo på forsiden, log ind-siderne og i sidemenuen (afprøvet)
+- [x] Fanebladet viser logoet og ikke Next.js, titel og beskrivelse er sat (afprøvet i HTML, ikke i et rigtigt faneblad. Browsere gemmer ikon længe, så brug en hård genindlæsning)
+- [x] Virker på telefon og computer (afprøvet på 390 og 1440 px, ingen sidelæns rulning)
+**Til makker:** Logoet findes som `<Logo />` og `<LogoMark />` i `src/components`. Storskærmen kan bruge det, hvis den skal have det med.
+**Opfølgning:** Ingen billeder af den rigtige storskærm eller quizmasterens side på forsiden. Teksten på forsiden er min egen og skal læses igennem af jer begge. Ikonet er ikke afprøvet på en iPhones hjemmeskærm. Siden er kun på dansk.
+
 ## 2026-12-28 23:50 · Abdulcelil Sekerci · TAB-92 – Indloggede sendes væk fra login og tilmelding
 **Status:** Færdig (kan sættes til Færdig, når den er set live)
 **Branch:** TAB-92-redirect-when-logged-in

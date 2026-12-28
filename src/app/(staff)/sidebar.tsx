@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { Button } from "@/components/button";
 import { HomeIcon, LogoutIcon, QrIcon, SettingsIcon } from "@/components/icons";
+import { Logo } from "@/components/logo";
 import { VenueHeader } from "@/components/venue-header";
 import { getCurrentStaffUser } from "@/lib/auth/session";
 import { findLogoVersion } from "@/lib/db/venue";
@@ -20,9 +22,9 @@ export async function Sidebar() {
       data-sidebar
       className="fixed inset-y-0 left-0 z-10 hidden w-64 flex-col gap-6 border-r border-card-border bg-card p-4 lg:flex print:hidden"
     >
-      <p className="px-3 pt-2 text-sm font-bold tracking-tight text-accent">
-        Tablefly Quiz
-      </p>
+      <Link href="/overview" aria-label="Tablefly Quiz, oversigten" className="px-3 pt-2 text-sm">
+        <Logo />
+      </Link>
       <VenueHeader
         venueId={user.venueId}
         name={user.venueName}

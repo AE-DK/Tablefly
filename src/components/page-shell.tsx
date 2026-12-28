@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Logo } from "./logo";
 import { Card } from "./card";
 
 // The frame around every staff page: centered, narrow, and padded for phones
@@ -18,9 +19,10 @@ export function PageShell({
       // the name is in the menu instead. "group/app" is set in the staff layout.
       className={`mx-auto flex w-full flex-1 flex-col justify-center gap-6 px-4 py-10 group-has-[[data-sidebar]]/app:lg:justify-start group-has-[[data-sidebar]]/app:lg:px-10 group-has-[[data-sidebar]]/app:lg:py-12 ${wide ? "max-w-5xl" : "max-w-md group-has-[[data-sidebar]]/app:lg:max-w-3xl"}`}
     >
-      <p className="text-center text-lg font-bold tracking-tight text-accent group-has-[[data-sidebar]]/app:lg:hidden">
-        Tablefly Quiz
-      </p>
+      {/* Not a link: the team pages use this frame too, and a tap must not leave the quiz */}
+      <div className="flex justify-center text-lg group-has-[[data-sidebar]]/app:lg:hidden">
+        <Logo />
+      </div>
       <Card>
         <h1 className="mb-6 text-2xl font-bold tracking-tight">{title}</h1>
         {children}

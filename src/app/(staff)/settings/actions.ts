@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { isValidEmail } from "@/lib/auth/email";
+import { sendEmailChangeMails } from "@/lib/auth/email-change";
 import { inviteByEmail } from "@/lib/auth/invitation";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { clearAttempts, tooManyAttempts } from "@/lib/auth/rate-limit";
@@ -188,4 +189,44 @@ export async function saveVenueName(
   // The name is shown on every staff page and on the teams' phones
   revalidatePath("/", "layout");
   return { saved: true };
+}
+
+export type ChangeEmailState = { error: string } | { sent: true } | undefined;
+
+export async function requestEmailChange(
+  _prev: ChangeEmailState,
+  formData: FormData,
+): Promise<ChangeEmailState> {
+  const user = await requireStaffUser();
+
+  const read = (name: string) => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : "";
+  };
+  const newEmail = read("email").trim().toLowerCase();
+  if (!isValidEmail(newEmail)) return { error: "Skriv en gyldig e-mail." };
+  if (newEmail === user.email) return { error: "Det er allerede din e-mail." };
+
+  // The password stops someone at an unlocked computer from taking over the account
+  const key = `emailchange:${user.id}`;
+  if (tooManyAttempts(key, 5, 15 * 60 * 1000)) {
+    return { error: "For mange forsøg. Prøv igen om lidt." };
+  }
+  const account = await findStaffUserByEmail(user.email);
+  if (!account || !(await verifyPassword(account.passwordHash, read("password")))) {
+    return { error: "Adgangskoden er forkert." };
+  }
+  clearAttempts(key);
+
+  // An address that already has an account gets no mail, and the answer is the same, so
+  // nobody can use this form to find out who has an account
+  const existing = await findStaffUserByEmail(newEmail);
+  if (!existing) {
+    try {
+      await sendEmailChangeMails({ id: account.id, email: account.email }, newEmail);
+    } catch (error) {
+      console.error("Could not send mail", error);
+    }
+  }
+  return { sent: true };
 }

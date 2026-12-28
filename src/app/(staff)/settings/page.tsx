@@ -4,6 +4,7 @@ import { requireStaffUser } from "@/lib/auth/session";
 import { findLogoVersion } from "@/lib/db/venue";
 import { resolveDesign } from "@/lib/designs";
 import { DesignPicker } from "./design-picker";
+import { EmailForm } from "./email-form";
 import { LogoForm } from "./logo-form";
 import { PasswordForm } from "./password-form";
 import { StaffSection } from "./staff-section";
@@ -40,6 +41,8 @@ async function DesignSettings() {
           />
           <h2 className="mt-4 text-lg font-bold">Quizmastere</h2>
           <StaffSection />
+          <h2 className="mt-4 text-lg font-bold">E-mail</h2>
+          <EmailForm current={user.email} />
           <h2 className="mt-4 text-lg font-bold">Adgangskode</h2>
           <PasswordForm />
         </>

@@ -14,6 +14,17 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 21:00 · Abdulcelil Sekerci · TAB-85 – Skift e-mail
+**Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
+**Branch:** TAB-85-change-email (bygger på TAB-84, PR #29)
+**Ændret:** Under Indstillinger er der en sektion "E-mail" med ny e-mail og adgangskode. Kontoen ændres først, når linket i mailen til den nye adresse er bekræftet på `/confirm-email` (knap, ikke ved at åbne siden). Den nye tabel `email_change_token` (migration `0014`) gemmer kun en hash af nøglen, gyldig i 24 timer. Den gamle adresse får en besked om anmodningen. Er adressen optaget, er svaret det samme, og der sendes ingen mail. Højst 5 forkerte adgangskoder pr. 15 minutter. Beslutning 29 i `ARKITEKTUR.md`. Ingen nye pakker.
+**Acceptkriterier:**
+- [x] Jeg skriver en ny e-mail og min adgangskode. Den nye adresse bekræftes med et link, før den bruges til login (afprøvet)
+- [x] Den gamle adresse virker, indtil den nye er bekræftet (afprøvet)
+- [x] Er adressen optaget, afslører siden det ikke (afprøvet: samme svar og ingen mail; og en adresse, der optages i mellemtiden, afvises ved bekræftelsen)
+**Til makker:** Intet. Ny migration (`0014`), så kør `npm run db:migrate`.
+**Opfølgning:** Sessioner afsluttes ikke ved skift af e-mail. Mailen i produktion (Brevo) er ikke afprøvet med skift af e-mail, kun Mailpit lokalt.
+
 ## 2026-12-28 20:15 · Abdulcelil Sekerci · TAB-84 – Ret stedets navn
 **Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
 **Branch:** TAB-84-venue-name (bygger på TAB-83, PR #28)

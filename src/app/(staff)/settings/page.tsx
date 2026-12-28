@@ -7,6 +7,7 @@ import { DesignPicker } from "./design-picker";
 import { LogoForm } from "./logo-form";
 import { PasswordForm } from "./password-form";
 import { StaffSection } from "./staff-section";
+import { VenueNameForm } from "./venue-name-form";
 
 // Reading the session cookie is runtime data, so it must sit inside <Suspense>
 async function DesignSettings() {
@@ -29,6 +30,8 @@ async function DesignSettings() {
       {/* On the first visit the venue only chooses a design, so the page stays short */}
       {!firstTime && (
         <>
+          <h2 className="mt-4 text-lg font-bold">Stedets navn</h2>
+          <VenueNameForm name={user.venueName} />
           <h2 className="mt-4 text-lg font-bold">Logo</h2>
           <LogoForm
             venueId={user.venueId}

@@ -54,3 +54,7 @@ export async function findLogoVersion(venueId: string) {
     .where(eq(venueLogo.venueId, venueId));
   return row?.updatedAt.getTime();
 }
+
+export async function setVenueName(venueId: string, name: string) {
+  await db.update(venue).set({ name }).where(eq(venue.id, venueId));
+}

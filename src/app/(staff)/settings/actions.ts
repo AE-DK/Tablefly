@@ -18,6 +18,7 @@ import {
   setDesignIfUnset,
   setVenueDesign,
   setVenueLogo,
+  setVenueName,
 } from "@/lib/db/venue";
 import { DEFAULT_DESIGN, isDesignId } from "@/lib/designs";
 import { parseLogo } from "@/lib/logo";
@@ -166,4 +167,25 @@ export async function resendInvitation(formData: FormData) {
     await inviteByEmail({ id: user.venueId, name: user.venueName }, email);
   }
   revalidatePath("/settings");
+}
+
+export type VenueNameState = { error: string } | { saved: true } | undefined;
+
+export async function saveVenueName(
+  _prev: VenueNameState,
+  formData: FormData,
+): Promise<VenueNameState> {
+  // The venue comes from the logged-in user, never from the form (N4)
+  const user = await requireStaffUser();
+
+  const raw = formData.get("name");
+  const name = typeof raw === "string" ? raw.trim() : "";
+  if (name.length < 2 || name.length > 100) {
+    return { error: "Navnet skal være mellem 2 og 100 tegn." };
+  }
+
+  await setVenueName(user.venueId, name);
+  // The name is shown on every staff page and on the teams' phones
+  revalidatePath("/", "layout");
+  return { saved: true };
 }

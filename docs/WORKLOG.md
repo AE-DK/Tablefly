@@ -14,6 +14,16 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 20:15 · Abdulcelil Sekerci · TAB-84 – Ret stedets navn
+**Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
+**Branch:** TAB-84-venue-name (bygger på TAB-83, PR #28)
+**Ændret:** Under Indstillinger er der en sektion "Stedets navn" (2 til 100 tegn, mellemrum i enderne fjernes). Ny funktion `setVenueName` i `src/lib/db/venue.ts`, ny Server Action `saveVenueName` og `venue-name-form.tsx`. Stedet kommer fra den indloggede bruger (N4), og layoutet genindlæses, så navnet er rigtigt overalt. Ingen skemaændring, ingen nye pakker og ingen ny beslutning.
+**Acceptkriterier:**
+- [x] Jeg kan ændre stedets navn (2 til 100 tegn) (afprøvet: for kort afvises, æ og é virker, mellemrum fjernes)
+- [~] Det nye navn vises med det samme på oversigten, holdenes telefoner og storskærmen. Oversigten og holdenes telefon er afprøvet. Storskærmen er Enes' side, og den læser stedets navn, så den burde følge med, men er ikke afprøvet.
+**Til makker:** Intet.
+**Opfølgning:** Serverens afvisning af mere end 100 tegn er ikke afprøvet gennem siden, fordi feltet selv stopper ved 100.
+
 ## 2026-12-28 19:45 · Abdulcelil Sekerci · TAB-83 – Omdøb og slet et bord
 **Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
 **Branch:** TAB-83-edit-tables (bygger på TAB-82, PR #27)

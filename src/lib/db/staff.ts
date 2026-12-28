@@ -55,3 +55,7 @@ export function listPendingInvitations(venueId: string) {
     )
     .orderBy(asc(staffInvitation.createdAt));
 }
+
+export async function setPasswordHash(staffUserId: string, passwordHash: string) {
+  await db.update(staffUser).set({ passwordHash }).where(eq(staffUser.id, staffUserId));
+}

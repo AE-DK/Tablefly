@@ -5,6 +5,7 @@ import { findLogoVersion } from "@/lib/db/venue";
 import { resolveDesign } from "@/lib/designs";
 import { DesignPicker } from "./design-picker";
 import { LogoForm } from "./logo-form";
+import { PasswordForm } from "./password-form";
 import { StaffSection } from "./staff-section";
 
 // Reading the session cookie is runtime data, so it must sit inside <Suspense>
@@ -36,6 +37,8 @@ async function DesignSettings() {
           />
           <h2 className="mt-4 text-lg font-bold">Quizmastere</h2>
           <StaffSection />
+          <h2 className="mt-4 text-lg font-bold">Adgangskode</h2>
+          <PasswordForm />
         </>
       )}
     </div>

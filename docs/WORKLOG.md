@@ -14,6 +14,17 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 18:30 · Abdulcelil Sekerci · TAB-81 – Skift adgangskode
+**Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
+**Branch:** TAB-81-change-password (bygger på TAB-80, PR #25)
+**Ændret:** Under Indstillinger er der en sektion "Adgangskode" med nuværende og ny adgangskode (8 til 200 tegn). Den nuværende adgangskode kontrolleres, højst 5 forkerte forsøg pr. 15 minutter. Efter skift slettes alle andre enheders sessioner (`deleteOtherSessions`), mens den enhed, man bruger, forbliver logget ind. Ny funktion `setPasswordHash` i `src/lib/db/staff.ts`. Beslutning 27 er udvidet. Ingen skemaændring og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Jeg skal skrive min nuværende adgangskode og vælge en ny (8 til 200 tegn)
+- [x] Efter skift er mine andre sessioner afsluttet, og jeg er stadig logget ind på denne (afprøvet med en ekstra session i databasen)
+- [x] En forkert nuværende adgangskode giver en fejl og ændrer ikke noget
+**Til makker:** Intet.
+**Opfølgning:** Ingen mail til brugeren om, at adgangskoden er skiftet.
+
 ## 2026-12-28 18:00 · Abdulcelil Sekerci · TAB-80 – Nulstil glemt adgangskode
 **Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
 **Branch:** TAB-80-forgot-password

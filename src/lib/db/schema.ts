@@ -86,6 +86,17 @@ export const emailVerificationToken = pgTable("email_verification_token", {
   expiresAt: timestamp("expires_at").notNull(),
 });
 
+// A link in a mail that lets someone who forgot the password choose a new one
+export const passwordResetToken = pgTable("password_reset_token", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Only the hash is stored, same reason as for sessions
+  tokenHash: text("token_hash").notNull().unique(),
+  staffUserId: uuid("staff_user_id")
+    .notNull()
+    .references(() => staffUser.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
 export const venueTable = pgTable(
   "table",
   {

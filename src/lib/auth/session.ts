@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { session, staffUser, venue } from "@/lib/db/schema";
 import { generateToken, hashToken } from "./token";
@@ -36,6 +36,27 @@ export async function deleteSession() {
     await db.delete(session).where(eq(session.tokenHash, hashToken(token)));
   }
   cookieStore.delete(COOKIE_NAME);
+}
+
+// After a password change or reset, every session that may belong to someone else must stop working
+export async function deleteAllSessions(staffUserId: string) {
+  await db.delete(session).where(eq(session.staffUserId, staffUserId));
+}
+
+// Used when the user changes the password while logged in: this browser stays logged in
+export async function deleteOtherSessions(staffUserId: string) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  await db
+    .delete(session)
+    .where(
+      token
+        ? and(
+            eq(session.staffUserId, staffUserId),
+            ne(session.tokenHash, hashToken(token)),
+          )
+        : eq(session.staffUserId, staffUserId),
+    );
 }
 
 // cache() makes sure we only hit the database once per request

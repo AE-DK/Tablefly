@@ -37,6 +37,9 @@ export function LoginForm() {
       <Button disabled={pending} className="mt-2">
         {pending ? "Logger ind..." : "Log ind"}
       </Button>
+      <p className="text-center text-sm">
+        <TextLink href="/forgot">Glemt adgangskode?</TextLink>
+      </p>
     </form>
   );
 }

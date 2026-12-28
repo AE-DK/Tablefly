@@ -14,6 +14,17 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-28 19:45 · Abdulcelil Sekerci · TAB-83 – Omdøb og slet et bord
+**Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
+**Branch:** TAB-83-edit-tables (bygger på TAB-82, PR #27)
+**Ændret:** På Borde-siden har hvert bord nu "Omdøb" (felt på stedet, navnet skal være unikt på stedet) og "Slet" (med et ekstra klik, `ConfirmForm`). Ny `src/app/(staff)/tables/table-row.tsx`, nye funktioner `renameTable` og `deleteTable` i `src/lib/db/tables.ts` og to nye Server Actions. Stedet er med i betingelsen, så et sted kun kan ændre sine egne borde (N4). QR-koden ændres ikke ved omdøb. Et bord, der har haft et hold, kan ikke slettes (beslutning 28). Ingen skemaændring og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Jeg kan omdøbe et bord, og QR-koden virker stadig (afprøvet: samme `qr_token`, og den gamle kode åbner bordet)
+- [x] Jeg kan slette et bord, der ikke har haft hold. Har bordet haft hold, får jeg en tydelig besked (afprøvet; beslutningen blev: kan ikke slettes, men omdøbes, se beslutning 28)
+- [x] Et slettet bords QR-kode viser en pæn besked (afprøvet: "Vi kan ikke finde bordet")
+**Til makker:** Intet.
+**Opfølgning:** Et brugt bord kan ikke fjernes helt. Skal det kunne, skal vi vælge mellem kaskade og arkivering (beslutning 28). Testen af N4 er kun gjort på listen; selve betingelsen med stedet i `renameTable` og `deleteTable` er ikke afprøvet med et forfalsket id.
+
 ## 2026-12-28 19:00 · Abdulcelil Sekerci · TAB-82 – Fjern en quizmaster og træk en invitation tilbage
 **Status:** Færdig (kan sættes til Færdig, når den er testet på produktion)
 **Branch:** TAB-82-remove-quizmaster (bygger på TAB-81, PR #26)

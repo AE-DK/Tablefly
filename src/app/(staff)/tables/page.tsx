@@ -5,6 +5,7 @@ import { ArrowLeftIcon, PrinterIcon } from "@/components/icons";
 import { requireStaffUser } from "@/lib/auth/session";
 import { listTables } from "@/lib/db/tables";
 import { TableForm } from "./table-form";
+import { TableRow } from "./table-row";
 
 // Reading the session cookie is runtime data, so it must sit inside <Suspense>
 async function TableList() {
@@ -21,9 +22,8 @@ async function TableList() {
         <>
           <ul className="divide-y divide-card-border rounded-control border border-card-border">
             {tables.map((t) => (
-              <li key={t.id} className="px-3 py-2.5">
-                {t.name}
-              </li>
+              // The key includes the name, so the row closes its edit field after a rename
+              <TableRow key={`${t.id}-${t.name}`} id={t.id} name={t.name} />
             ))}
           </ul>
           <ButtonLink href="/tables/print" variant="primary">

@@ -93,6 +93,53 @@ export async function renameQuiz(
   return updated.length > 0;
 }
 
+// "not-found": the quiz does not exist or belongs to another venue
+// "locked": the quiz is being played right now
+// "played": the quiz has been played, and its results are kept (decision 33)
+export type DeleteQuizResult = "not-found" | "locked" | "played" | "deleted";
+
+// A quiz that has been played cannot be deleted: the standings are counted from the
+// answers, and the answers are deleted with the questions. Deleting the quiz would
+// therefore delete the results of its quiz nights (decision 33).
+export async function deleteQuiz(
+  venueId: string,
+  quizId: string,
+): Promise<DeleteQuizResult> {
+  return db.transaction(async (tx) => {
+    // Locks the same row as createQuizNight, so no quiz night can start while we
+    // delete, and we never delete a quiz that has just been started
+    const [owned] = await tx
+      .select({ id: quiz.id })
+      .from(quiz)
+      .where(and(eq(quiz.id, quizId), eq(quiz.venueId, venueId)))
+      .for("update");
+    if (!owned) return "not-found";
+
+    const nights = await tx
+      .select({ status: quizNight.status })
+      .from(quizNight)
+      .where(eq(quizNight.quizId, quizId));
+    if (nights.some((night) => night.status !== "finished")) return "locked";
+    if (nights.length > 0) return "played";
+
+    // The questions and their options follow the quiz (cascade in the schema)
+    await tx.delete(quiz).where(eq(quiz.id, quizId));
+    return "deleted";
+  });
+}
+
+// Only a help for the quiz page, so it can explain why there is no delete button.
+// deleteQuiz is the check that counts. Does not check the venue: call it after
+// requireQuiz.
+export async function hasBeenPlayed(quizId: string) {
+  const [found] = await db
+    .select({ id: quizNight.id })
+    .from(quizNight)
+    .where(eq(quizNight.quizId, quizId))
+    .limit(1);
+  return found !== undefined;
+}
+
 // Adds a question written by the quizmaster at the end of the quiz
 export async function addQuestion(
   venueId: string,

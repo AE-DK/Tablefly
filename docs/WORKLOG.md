@@ -14,6 +14,32 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-31 15:30 · Enes · TAB-9 – Quizmaster får et AI-udkast (del 2: AI-udkast på siden og godkendelse, med TAB-10 og TAB-11)
+**Status:** Færdig
+**Branch:** TAB-9-ai-draft
+**Ændret:** Quizzens side har en ny knap "Få spørgsmål fra AI", der fører til `/quizzes/[quizId]/ai`. Her vælger quizmasteren emne (2–100 tegn), antal (1–20, standard 10) og sværhedsgrad (let, middel, svær eller blandet). Valgene tjekkes på serveren og bliver til én besked til AI. AI kaldes kun fra Server Action `requestAiQuestions` gennem den nye `generateQuizWithFallback` i `src/lib/ai/`. Den kalder Gemini 3.5 Flash-Lite og én gang Groq (gpt-oss-120b) som reserve, hvis Gemini svarer med `quota` eller `provider`. Reserven bruges ikke ved `format` og `timeout`, fordi Cloudflare afbryder efter cirka 100 s. Kun det ønskede antal spørgsmål gemmes. Svarmulighederne blandes på serveren (Fisher–Yates med `crypto.randomInt`, `src/lib/quiz/shuffle-options.ts`), og spørgsmålene gemmes i én transaktion som `ai`/`draft` efter quizzens egne (`addAiQuestions`). Quizzens side viser "Udkast fra AI" og "Fra AI", "Godkend" og "Godkend alle (X)", og i stedet for startknappen står der, hvor mange der mangler. `createQuizNight` giver `"not-approved"`, når quizzen har udkast. `validateQuestion` kræver nu fire forskellige svarmuligheder. Højst 10 AI-forespørgsler pr. sted pr. time. Beslutning 31 og 32 i `ARKITEKTUR.md` (24 er rettet, så den ikke længere siger, at Gemini aldrig må bruges). Scoringen af modeltesten og nøglen ligger nu i `docs/ai-test/` (`scoring-spoergsmaal-claude.csv`, `scoring-quiz-claude.csv` og `noegle.json`). Ingen skemaændringer, ingen migration og ingen nye pakker.
+**Acceptkriterier:**
+- [x] TAB-31: Quizmasteren kan vælge emne, antal spørgsmål og sværhedsgrad (afprøvet i browseren og med fejl ved felterne for emne "x" og antal 25)
+- [x] TAB-32: AI laver et udkast ud fra de valg (afprøvet med 3 rigtige kald: Gemini 5 og 8 spørgsmål, Groq 3 som reserve, alle gyldige og med det ønskede antal)
+- [x] N2: Nøglen findes kun på serveren og sendes aldrig til browseren (AI kaldes kun fra en Server Action. Efter build: nøglerne, deres navne, udbydernes adresser og `x-goog-api-key` blev ikke fundet i `.next/static`)
+- [x] TAB-33: Spørgsmål fra AI gemmes som udkast (`source: ai`, `status: draft`, afprøvet i databasen)
+- [x] TAB-34: Quizmasteren kan godkende spørgsmålene, ét eller alle (afprøvet i browseren og med script. En rettelse godkender ikke)
+- [x] TAB-35: En quiz kan kun startes, når alle dens spørgsmål er godkendt (`createQuizNight` gav `"not-approved"` med 3 og 2 udkast og virkede efter "Godkend alle")
+- [x] TAB-36: Et AI-svar uden fire svarmuligheder bliver afvist (`parseQuizResponse` via `validateQuestion`, nu brugt i appen. Intet gemmes, og quizmasteren får beskeden "AI's svar kunne ikke bruges, så intet er gemt. Prøv igen.")
+- [x] TAB-37: Et AI-svar uden præcis ét rigtigt svar bliver afvist (samme vej som TAB-36)
+**Til makker:**
+- Jeg bruger din `tooManyAttempts` fra `src/lib/auth/rate-limit.ts` med nøglen `ai:${venueId}` (10 pr. time) uden at rette i den.
+- Ny regel i `validateQuestion`: svarmulighederne skal være forskellige, uden forskel på store og små bogstaver og mellemrum ("Svarmulighederne skal være forskellige."). Den gælder alle spørgsmål. Et gammelt spørgsmål med to ens svar kan ikke gemmes igen, før det er rettet. Det påvirker ikke holdenes svar.
+- Nye miljøvariabler i `.env.example`: `AI_FALLBACK_PROVIDER` og `AI_FALLBACK_MODEL`. I Dokploy skal der sættes `AI_PROVIDER=gemini`, `AI_MODEL=gemini-3.5-flash-lite`, `AI_FALLBACK_PROVIDER=groq`, `AI_FALLBACK_MODEL=openai/gpt-oss-120b`, `GEMINI_API_KEY` og `GROQ_API_KEY`. Nøglerne giver jeg dig selv.
+- `CLAUDE.md`: AI-linjen er rettet til modelvalget og reserven.
+- Ingen nye tabeller, så `deleteVenue` skal ikke udvides.
+**Opfølgning:**
+- Opfølgningen fra del 1 om titlens længde udgår: AI's titel bruges ikke, fordi spørgsmålene lægges i en quiz, der allerede har en titel.
+- Googles vilkår tillader kun betalt Gemini i en app for brugere i EØS, så rigtig drift kræver en betalt Gemini-nøgle (beslutning 32).
+- Grænsen på 10 pr. time tælles i hukommelsen og nulstilles ved genstart.
+- Reserven er afprøvet med forkerte modelnavne og ikke med rigtige HTTP 429- og 503-fejl.
+- Enes og Abdul stikprøvetjekker 2–3 quizzer hver af Claudes scoring.
+
 ## 2026-12-29 02:00 · Abdulcelil Sekerci · TAB-95 – Pænere mails, der passer til forsiden
 **Status:** Færdig (kan sættes til Færdig, når mailene er set i en rigtig indbakke)
 **Branch:** TAB-95-mail-design

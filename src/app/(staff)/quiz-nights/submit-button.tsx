@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { Button } from "@/components/button";
+import { Button, type ButtonVariant } from "@/components/button";
 
 const DOUBLE_CLICK_MS = 500;
 
@@ -11,7 +11,15 @@ const DOUBLE_CLICK_MS = 500;
 // - the first half second it is shown. After a click the next button appears at the same
 //   place, for example "Næste spørgsmål" after "Vis svar". On a double click the
 //   second click would hit it, and the server cannot see that it was a mistake.
-export function SubmitButton({ children }: { children: ReactNode }) {
+export function SubmitButton({
+  children,
+  variant,
+  className = "w-full",
+}: {
+  children: ReactNode;
+  variant?: ButtonVariant;
+  className?: string;
+}) {
   const { pending } = useFormStatus();
   const [ready, setReady] = useState(false);
 
@@ -21,7 +29,7 @@ export function SubmitButton({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <Button disabled={pending || !ready} className="w-full">
+    <Button disabled={pending || !ready} variant={variant} className={className}>
       {children}
     </Button>
   );

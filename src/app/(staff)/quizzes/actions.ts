@@ -2,11 +2,24 @@
 
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { requireStaffUser } from "@/lib/auth/session";
+import { generateQuizWithFallback } from "@/lib/ai/generate-quiz-with-fallback";
 import {
+  buildQuizMessages,
+  validateQuizRequest,
+  type QuizRequestErrors,
+} from "@/lib/ai/quiz-request";
+import type { AiErrorType } from "@/lib/ai/types";
+import { tooManyAttempts } from "@/lib/auth/rate-limit";
+import { requireStaffUser } from "@/lib/auth/session";
+import { findActiveQuizNight } from "@/lib/db/quiz-nights";
+import {
+  addAiQuestions,
   addQuestion,
+  approveAllQuestions,
+  approveQuestion,
   createQuiz,
   deleteQuestion,
+  getQuiz,
   renameQuiz,
   updateQuestion,
 } from "@/lib/db/quizzes";
@@ -23,10 +36,33 @@ export type TitleState =
 export type QuestionState =
   | { error: string; question: QuestionInput }
   | undefined;
+export type AiRequestState =
+  | {
+      error?: string;
+      errors?: QuizRequestErrors;
+      values: { topic: string; count: string; difficulty: string };
+    }
+  | undefined;
 
 const TITLE_ERROR = "Skriv en titel på 1-80 tegn.";
 const LOCKED_ERROR =
   "Quizzen er i gang, så spørgsmålene kan ikke ændres, før quizaftenen er slut.";
+
+// At most 10 AI requests per venue per hour, so one venue cannot use up the free
+// quota of the AI service for everybody. A request counts once, also when the
+// fallback is used.
+const AI_REQUESTS_PER_HOUR = 10;
+const HOUR_MS = 60 * 60 * 1000;
+const AI_LIMIT_ERROR =
+  "Du har bedt om mange quizzer på kort tid. Prøv igen om lidt.";
+const AI_ERRORS: Record<AiErrorType | "not-configured", string> = {
+  // TAB-11: the answer was not four options with exactly one correct (and so on)
+  format: "AI's svar kunne ikke bruges, så intet er gemt. Prøv igen.",
+  quota: "AI-tjenesten har travlt lige nu. Prøv igen om lidt.",
+  timeout: "AI svarede ikke i tide. Prøv igen.",
+  provider: "AI-tjenesten svarede med en fejl. Prøv igen om lidt.",
+  "not-configured": "AI er ikke sat op på serveren.",
+};
 
 export async function addQuiz(
   _prev: TitleState,
@@ -118,6 +154,82 @@ export async function removeQuestion(questionId: string) {
   revalidatePath("/quizzes", "layout");
   // When the quiz is locked we stay on the page, and it explains why
   if (removed !== "locked") redirect(`/quizzes/${removed.quizId}`);
+}
+
+// Asks the AI for questions and adds them to the quiz as drafts (TAB-9, TAB-10).
+// generateQuizWithFallback reads the API keys, so it may only be called from server
+// code like this action and never be imported in a "use client" file (N2).
+export async function requestAiQuestions(
+  quizId: string,
+  _prev: AiRequestState,
+  formData: FormData,
+): Promise<AiRequestState> {
+  const user = await requireStaffUser();
+
+  const values = {
+    topic: readText(formData.get("topic")),
+    count: readText(formData.get("count")),
+    difficulty: readText(formData.get("difficulty")),
+  };
+  const checked = validateQuizRequest(values);
+  if (!checked.ok) return { errors: checked.errors, values };
+
+  // Checked before the AI call, so no call is wasted on a quiz that cannot change.
+  // addAiQuestions checks again, because a quiz night can start while the AI works.
+  const quiz = isUuid(quizId)
+    ? await getQuiz(user.venueId, quizId)
+    : undefined;
+  if (!quiz) notFound();
+  const activeQuizNight = await findActiveQuizNight(user.venueId);
+  if (activeQuizNight?.quizId === quiz.id) {
+    return { error: LOCKED_ERROR, values };
+  }
+
+  if (tooManyAttempts(`ai:${user.venueId}`, AI_REQUESTS_PER_HOUR, HOUR_MS)) {
+    return { error: AI_LIMIT_ERROR, values };
+  }
+
+  // Nothing is saved on an error, and the form keeps what was typed
+  const result = await generateQuizWithFallback(
+    buildQuizMessages(checked.request),
+  );
+  if (!result.ok) return { error: AI_ERRORS[result.error], values };
+
+  // The model can send more than asked for (up to 20 pass the format check). The
+  // quizmaster chose the number, so we keep only that many. Fewer are kept as they
+  // are, and the message on the quiz page tells the real number.
+  const questions = result.questions.slice(0, checked.request.count);
+  const added = await addAiQuestions(user.venueId, quiz.id, questions);
+  if (added === "not-found") notFound();
+  if (added === "locked") return { error: LOCKED_ERROR, values };
+
+  revalidatePath("/quizzes", "layout");
+  // The quiz page shows how many were added, see AiAddedNotice
+  redirect(`/quizzes/${quiz.id}?ai=${questions.length}`);
+}
+
+// The two approvals stay on the quiz page, so the quizmaster keeps the place in a
+// long list. When the quiz is locked, the page explains why nothing happened.
+export async function approveQuestionAction(questionId: string) {
+  const user = await requireStaffUser();
+
+  const approved = isUuid(questionId)
+    ? await approveQuestion(user.venueId, questionId)
+    : "not-found";
+  if (approved === "not-found") notFound();
+
+  revalidatePath("/quizzes", "layout");
+}
+
+export async function approveAllQuestionsAction(quizId: string) {
+  const user = await requireStaffUser();
+
+  const approved = isUuid(quizId)
+    ? await approveAllQuestions(user.venueId, quizId)
+    : "not-found";
+  if (approved === "not-found") notFound();
+
+  revalidatePath("/quizzes", "layout");
 }
 
 // A form field can also be a file or missing, so we only accept text

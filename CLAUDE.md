@@ -15,7 +15,7 @@ Det er vores hovedopgave på datamatikeruddannelsen med aflevering 8. januar 202
 - Design: brug komponenterne i `src/components` og designvariablerne (`bg-page`, `bg-card`, `text-ink`, `text-muted`, `bg-accent`, `text-danger` osv.), aldrig rå farver. Standarddesignet er "Legende og farverig".
 - Vores arkitekturvalg og de alternativer, vi fravalgte, står i `docs/ARKITEKTUR.md`. Tilføj en ny beslutning dér, når vi vælger noget, der er svært at ændre senere.
 - Realtid: Server-Sent Events fra en route handler, én kanal pr. quizaften. Handlinger fra klienter (svar, start, næste, luk) sendes som almindelige POST-kald.
-- AI: Alle AI-kald går gennem `generateQuiz` i `src/lib/ai` og kører kun på serveren. Udbyder og model vælges med `AI_PROVIDER` (`groq`, `gemini` eller `cohere`) og `AI_MODEL`, og nøglerne ligger i `GROQ_API_KEY`, `GEMINI_API_KEY` og `COHERE_API_KEY` (se `.env.example`). Ingen af dem må have `NEXT_PUBLIC_`-præfiks. Gemini bruges kun i modeltesten og aldrig i produktion. Modellen er ikke valgt endnu.
+- AI: Alle AI-kald går gennem `generateQuiz` i `src/lib/ai` og kører kun på serveren. Siderne bruger `generateQuizWithFallback`, der kalder udbyderen fra `AI_PROVIDER` og `AI_MODEL` og én gang reserven fra `AI_FALLBACK_PROVIDER` og `AI_FALLBACK_MODEL`, hvis udbyderen har travlt eller fejler. Udbyderne er `groq`, `gemini` og `cohere`, og nøglerne ligger i `GROQ_API_KEY`, `GEMINI_API_KEY` og `COHERE_API_KEY` (se `.env.example`). Ingen af dem må have `NEXT_PUBLIC_`-præfiks. Valgt: Gemini 3.5 Flash-Lite med Groq (gpt-oss-120b) som reserve (`docs/ARKITEKTUR.md`, beslutning 32). Googles vilkår tillader kun betalt Gemini i en app for brugere i EØS, så rigtig drift kræver en betalt Gemini-nøgle.
 
 ## Mappestruktur
 ```

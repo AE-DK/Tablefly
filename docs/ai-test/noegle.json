@@ -1,0 +1,245 @@
+{
+  "createdAt": "2026-12-27T17:38:42.440Z",
+  "quizzes": [
+    {
+      "quizId": "Q01",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p03",
+      "round": 1
+    },
+    {
+      "quizId": "Q02",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p10",
+      "round": 1
+    },
+    {
+      "quizId": "Q03",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p05",
+      "round": 1
+    },
+    {
+      "quizId": "Q04",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p05",
+      "round": 1
+    },
+    {
+      "quizId": "Q05",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p01",
+      "round": 2
+    },
+    {
+      "quizId": "Q06",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p08",
+      "round": 1
+    },
+    {
+      "quizId": "Q07",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p01",
+      "round": 1
+    },
+    {
+      "quizId": "Q08",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p09",
+      "round": 1
+    },
+    {
+      "quizId": "Q09",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p05",
+      "round": 2
+    },
+    {
+      "quizId": "Q10",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p04",
+      "round": 2
+    },
+    {
+      "quizId": "Q11",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p09",
+      "round": 1
+    },
+    {
+      "quizId": "Q12",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p09",
+      "round": 1
+    },
+    {
+      "quizId": "Q13",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p08",
+      "round": 1
+    },
+    {
+      "quizId": "Q14",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p04",
+      "round": 1
+    },
+    {
+      "quizId": "Q15",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p01",
+      "round": 1
+    },
+    {
+      "quizId": "Q16",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p02",
+      "round": 1
+    },
+    {
+      "quizId": "Q17",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p10",
+      "round": 1
+    },
+    {
+      "quizId": "Q18",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p02",
+      "round": 1
+    },
+    {
+      "quizId": "Q19",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p02",
+      "round": 1
+    },
+    {
+      "quizId": "Q20",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p10",
+      "round": 1
+    },
+    {
+      "quizId": "Q21",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p06",
+      "round": 1
+    },
+    {
+      "quizId": "Q22",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p04",
+      "round": 1
+    },
+    {
+      "quizId": "Q23",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p07",
+      "round": 1
+    },
+    {
+      "quizId": "Q24",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p06",
+      "round": 1
+    },
+    {
+      "quizId": "Q25",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p08",
+      "round": 1
+    },
+    {
+      "quizId": "Q26",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p07",
+      "round": 2
+    },
+    {
+      "quizId": "Q27",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p03",
+      "round": 1
+    },
+    {
+      "quizId": "Q28",
+      "letter": "A",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "promptId": "p03",
+      "round": 1
+    },
+    {
+      "quizId": "Q29",
+      "letter": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "promptId": "p07",
+      "round": 1
+    },
+    {
+      "quizId": "Q30",
+      "letter": "C",
+      "provider": "cohere",
+      "model": "command-a-plus-05-2026",
+      "promptId": "p06",
+      "round": 1
+    }
+  ]
+}

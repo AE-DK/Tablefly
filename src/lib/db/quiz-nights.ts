@@ -22,17 +22,18 @@ import { answerOption, question, quiz, quizNight } from "./schema";
 
 // "not-found": the quiz does not exist or belongs to another venue
 // "no-questions": there is nothing to play
+// "not-approved": the quiz has drafts from the AI that are not approved yet (TAB-10)
 // "already-active": the venue has another quiz night that is not finished
 // otherwise the id of the new quiz night
 export type CreateQuizNightResult =
   | "not-found"
   | "no-questions"
+  | "not-approved"
   | "already-active"
   | { quizNightId: string };
 
-// All checks before a quiz night are here, so TAB-10 can add "every question is
-// approved" in the same place. There is nothing to publish here, because nobody can
-// listen to a quiz night before it exists.
+// All checks before a quiz night are here. There is nothing to publish here, because
+// nobody can listen to a quiz night before it exists.
 export async function createQuizNight(
   venueId: string,
   quizId: string,
@@ -53,6 +54,15 @@ export async function createQuizNight(
       .where(eq(question.quizId, quizId))
       .limit(1);
     if (!anyQuestion) return "no-questions";
+
+    // The quiz page hides the start button while there are drafts, but this check is
+    // the one that counts. The row lock also means no draft can be added meanwhile.
+    const [anyDraft] = await tx
+      .select({ id: question.id })
+      .from(question)
+      .where(and(eq(question.quizId, quizId), eq(question.status, "draft")))
+      .limit(1);
+    if (anyDraft) return "not-approved";
 
     // The unique index quiz_night_one_active decides if the venue may have one more.
     // On a conflict nothing is inserted, and we get no row back.

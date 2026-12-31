@@ -1,7 +1,7 @@
 // The only place that reads the AI settings and keys from the environment.
 // None of them may have the NEXT_PUBLIC_ prefix, so they never reach the browser (N2).
-// Gemini's free tier may not be used in an app for users in the EEA, so it is only
-// for the model test and must never be AI_PROVIDER in production.
+// Google's terms only allow paid Gemini in an app for users in the EEA, so running
+// with AI_PROVIDER=gemini for real needs a paid key (ARKITEKTUR decision 32).
 import { AI_PROVIDERS, type AiProvider } from "./types";
 
 const KEY_NAMES: Record<AiProvider, string> = {
@@ -13,6 +13,14 @@ const KEY_NAMES: Record<AiProvider, string> = {
 export function getConfiguredModel(): { provider: AiProvider; model: string } | undefined {
   const provider = process.env.AI_PROVIDER;
   const model = process.env.AI_MODEL;
+  if (!isAiProvider(provider) || !model) return undefined;
+  return { provider, model };
+}
+
+// The reserve that generateQuizWithFallback uses when the first provider fails
+export function getFallbackModel(): { provider: AiProvider; model: string } | undefined {
+  const provider = process.env.AI_FALLBACK_PROVIDER;
+  const model = process.env.AI_FALLBACK_MODEL;
   if (!isAiProvider(provider) || !model) return undefined;
   return { provider, model };
 }

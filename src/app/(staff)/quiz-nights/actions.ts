@@ -25,8 +25,9 @@ export async function openQuizNight(quizId: string) {
   if (result === "not-found") notFound();
 
   revalidatePath("/quizzes", "layout");
-  // "no-questions" or "already-active": we stay on the page of the quiz. It is shown
-  // again with the newest data, and then it explains why the quiz night cannot start.
+  // "no-questions", "not-approved" or "already-active": we stay on the page of the
+  // quiz. It is shown again with the newest data, and then it explains why the quiz
+  // night cannot start (also to an old tab that still showed the start button).
   if (typeof result !== "string") redirect(`/quiz-nights/${result.quizNightId}`);
 }
 

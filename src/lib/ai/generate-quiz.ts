@@ -26,7 +26,7 @@ const NOT_SETTINGS: Record<string, string> = {
 };
 
 // Makes one call and never retries, not even after HTTP 429: the caller decides
-// whether to wait. `options` is only for the model test, which calls every provider.
+// whether to wait. `options` picks another provider: the model test and the fallback use it.
 export async function generateQuiz(
   messages: ChatMessage[],
   options?: { provider: AiProvider; model: string },

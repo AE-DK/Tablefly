@@ -29,11 +29,24 @@ export function validateQuestion(input: QuestionInput): ValidationResult {
   if (!options.every((o) => hasValidLength(o.text, MAX_OPTION_LENGTH))) {
     return { ok: false, error: "Hver svarmulighed skal være på 1-100 tegn." };
   }
+  if (!areDistinct(options.map((o) => o.text))) {
+    return { ok: false, error: "Svarmulighederne skal være forskellige." };
+  }
   if (options.filter((o) => o.isCorrect).length !== 1) {
     return { ok: false, error: "Vælg præcis ét rigtigt svar." };
   }
 
   return { ok: true, question: { text, options } };
+}
+
+// "Spanien" and " spa nien " count as the same answer. It is the same comparison as
+// the count of equal options in the AI test (scripts/ai-test/make-sheets.ts), so the
+// rule rejects exactly the questions the test counted.
+function areDistinct(texts: string[]) {
+  const normalized = texts.map((text) =>
+    text.toLocaleLowerCase("da").replace(/\s+/g, ""),
+  );
+  return new Set(normalized).size === normalized.length;
 }
 
 function hasValidLength(text: string, max: number) {

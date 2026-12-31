@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, max, ne } from "drizzle-orm";
+import { shuffleOptions } from "@/lib/quiz/shuffle-options";
 import type { QuestionInput } from "@/lib/quiz/validate-question";
 import { db } from "./index";
 import { answerOption, question, quiz, quizNight } from "./schema";
@@ -47,7 +48,12 @@ export async function getQuiz(venueId: string, quizId: string) {
   if (!found) return undefined;
 
   const questions = await db
-    .select({ id: question.id, text: question.text })
+    .select({
+      id: question.id,
+      text: question.text,
+      status: question.status,
+      source: question.source,
+    })
     .from(question)
     .where(eq(question.quizId, quizId))
     .orderBy(asc(question.position));
@@ -97,32 +103,61 @@ export async function addQuestion(
     const result = await prepareQuestionChange(tx, venueId, quizId);
     if (result === "not-found" || result === "locked") return result;
 
-    const [last] = await tx
-      .select({ position: max(question.position) })
-      .from(question)
-      .where(eq(question.quizId, quizId));
+    // The quizmaster wrote it, so there is nothing to approve
+    await insertQuestions(tx, quizId, [input], "manual", "approved");
+    return result;
+  });
+}
 
-    const [created] = await tx
-      .insert(question)
-      .values({
-        quizId,
-        text: input.text,
-        // max() is null when the quiz has no questions yet
-        position: last.position === null ? 0 : last.position + 1,
-        // The quizmaster wrote it, so there is nothing to approve
-        source: "manual",
-        status: "approved",
-      })
-      .returning({ id: question.id });
+// Adds questions from the AI at the end of the quiz, all in one transaction, so either
+// every question is saved or none. They are drafts until the quizmaster approves them
+// (TAB-10). This is the only way AI questions are saved, so the shuffle is here: then
+// no caller can forget it.
+export async function addAiQuestions(
+  venueId: string,
+  quizId: string,
+  questions: QuestionInput[],
+): Promise<QuestionChangeResult> {
+  return db.transaction(async (tx) => {
+    const result = await prepareQuestionChange(tx, venueId, quizId);
+    if (result === "not-found" || result === "locked") return result;
 
-    await tx.insert(answerOption).values(
-      input.options.map((option, position) => ({
-        questionId: created.id,
-        text: option.text,
-        position,
-        isCorrect: option.isCorrect,
-      })),
-    );
+    await insertQuestions(tx, quizId, questions.map(shuffleOptions), "ai", "draft");
+    return result;
+  });
+}
+
+// Changing a draft with updateQuestion does not approve it. Only these two do.
+export async function approveQuestion(
+  venueId: string,
+  questionId: string,
+): Promise<QuestionChangeResult> {
+  return db.transaction(async (tx) => {
+    const quizId = await findQuizOfQuestion(tx, questionId);
+    if (!quizId) return "not-found";
+    const result = await prepareQuestionChange(tx, venueId, quizId);
+    if (result === "not-found" || result === "locked") return result;
+
+    await tx
+      .update(question)
+      .set({ status: "approved" })
+      .where(eq(question.id, questionId));
+    return result;
+  });
+}
+
+export async function approveAllQuestions(
+  venueId: string,
+  quizId: string,
+): Promise<QuestionChangeResult> {
+  return db.transaction(async (tx) => {
+    const result = await prepareQuestionChange(tx, venueId, quizId);
+    if (result === "not-found" || result === "locked") return result;
+
+    await tx
+      .update(question)
+      .set({ status: "approved" })
+      .where(and(eq(question.quizId, quizId), eq(question.status, "draft")));
     return result;
   });
 }
@@ -211,6 +246,39 @@ async function prepareQuestionChange(
     .set({ updatedAt: new Date() })
     .where(eq(quiz.id, quizId));
   return { quizId };
+}
+
+// Puts the questions after the last one in the quiz. Only call it after
+// prepareQuestionChange, which locks the quiz, so two calls cannot get the same position.
+async function insertQuestions(
+  tx: Transaction,
+  quizId: string,
+  questions: QuestionInput[],
+  source: "manual" | "ai",
+  status: "draft" | "approved",
+) {
+  const [last] = await tx
+    .select({ position: max(question.position) })
+    .from(question)
+    .where(eq(question.quizId, quizId));
+  // max() is null when the quiz has no questions yet
+  const first = last.position === null ? 0 : last.position + 1;
+
+  for (const [index, input] of questions.entries()) {
+    const [created] = await tx
+      .insert(question)
+      .values({ quizId, text: input.text, position: first + index, source, status })
+      .returning({ id: question.id });
+
+    await tx.insert(answerOption).values(
+      input.options.map((option, position) => ({
+        questionId: created.id,
+        text: option.text,
+        position,
+        isCorrect: option.isCorrect,
+      })),
+    );
+  }
 }
 
 // Does not check the venue: prepareQuestionChange does that for the quiz we find

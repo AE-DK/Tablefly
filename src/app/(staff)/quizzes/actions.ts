@@ -19,6 +19,7 @@ import {
   approveQuestion,
   createQuiz,
   deleteQuestion,
+  deleteQuiz,
   getQuiz,
   renameQuiz,
   updateQuestion,
@@ -154,6 +155,21 @@ export async function removeQuestion(questionId: string) {
   revalidatePath("/quizzes", "layout");
   // When the quiz is locked we stay on the page, and it explains why
   if (removed !== "locked") redirect(`/quizzes/${removed.quizId}`);
+}
+
+// TAB-88. When the quiz is being played or has been played, we stay on its page: it is
+// shown again with the newest data, and then it explains why it cannot be deleted
+// (also to an old tab that still showed the button).
+export async function removeQuiz(quizId: string) {
+  const user = await requireStaffUser();
+
+  const result = isUuid(quizId)
+    ? await deleteQuiz(user.venueId, quizId)
+    : "not-found";
+  if (result === "not-found") notFound();
+
+  revalidatePath("/quizzes", "layout");
+  if (result === "deleted") redirect("/quizzes?deleted=1");
 }
 
 // Asks the AI for questions and adds them to the quiz as drafts (TAB-9, TAB-10).

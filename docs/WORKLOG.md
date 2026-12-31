@@ -14,6 +14,20 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2026-12-31 16:35 · Enes · TAB-88 – Slet en quiz
+**Status:** Færdig
+**Branch:** TAB-88-delete-quiz
+**Ændret:** Nederst på quizzens side er der en knap "Slet quiz" med to trin. Første klik viser "Quizzen og alle dens spørgsmål slettes. Det kan ikke fortrydes." og "Ja, slet quizzen" / "Nej, fortryd". Bagefter kommer quizmasteren til `/quizzes` med beskeden "Quizzen er slettet." Ny `deleteQuiz(venueId, quizId)` i `src/lib/db/quizzes.ts` låser quiz-rækken som `createQuizNight` og giver `"not-found"`, `"locked"` (en quizaften er i gang), `"played"` (quizzen har en afsluttet quizaften) eller `"deleted"`. Spørgsmål og svarmuligheder følger med via cascade. En spillet quiz kan ikke slettes, og siden viser "Quizzen er blevet spillet og kan ikke slettes, fordi resultaterne gemmes." i stedet for knappen (beslutning 33 i `ARKITEKTUR.md`). Mens quizzen er i gang, er der ingen knap. Ny `ConfirmButton` i `quiz-nights/confirm-button.tsx` (to trin), som TAB-89 og TAB-87 også skal bruge. Ingen skemaændring, ingen migration og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Jeg kan slette en quiz efter en bekræftelse, der siger, at det ikke kan fortrydes (afprøvet i browseren og med script)
+- [x] Spørgsmål og svarmuligheder slettes med (afprøvet i databasen, også med AI-udkast)
+- [x] En quiz, der er i gang i en åben quizaften, kan ikke slettes (`"locked"` i lobby, open og closed. Sletning og start på samme tid 20 gange: aldrig begge)
+- [x] Beslutning om afsluttede quizaftener og deres resultater: en spillet quiz kan ikke slettes, så resultaterne bevares (beslutning 33. Afprøvet: `"played"`, og spørgsmålene står der stadig)
+**Til makker:** Intet, du skal gøre. Et andet steds quiz giver `"not-found"` (N4).
+**Opfølgning:**
+- En spillet quiz kan stadig rettes, fordi låsen på spørgsmål kun gælder, mens quizaftenen er i gang. Et slettet spørgsmål sletter holdenes svar (cascade), og et rettet rigtigt svar ændrer den gamle stilling. Løsningen er enten at låse en spillet quiz helt (og kunne kopiere den) eller at gemme spørgsmålene, som de var, da de blev spillet (beslutning 33).
+- En spillet quiz bliver i listen for altid. Bliver listen lang, kan vi senere vise spillede quizzer for sig.
+
 ## 2026-12-31 15:30 · Enes · TAB-9 – Quizmaster får et AI-udkast (del 2: AI-udkast på siden og godkendelse, med TAB-10 og TAB-11)
 **Status:** Færdig
 **Branch:** TAB-9-ai-draft

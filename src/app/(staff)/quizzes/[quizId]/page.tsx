@@ -3,11 +3,14 @@ import { ButtonLink } from "@/components/button-link";
 import { ArrowLeftIcon } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { PageShell } from "@/components/page-shell";
+import { hasBeenPlayed } from "@/lib/db/quizzes";
 import { openQuizNight } from "../../quiz-nights/actions";
+import { ConfirmButton } from "../../quiz-nights/confirm-button";
 import { SubmitButton } from "../../quiz-nights/submit-button";
 import {
   approveAllQuestionsAction,
   approveQuestionAction,
+  removeQuiz,
   saveTitle,
 } from "../actions";
 import { LockedNotice } from "../locked-notice";
@@ -65,6 +68,32 @@ function QuizNightSection({ quiz }: { quiz: Quiz }) {
     <form action={openQuizNight.bind(null, quiz.id)}>
       <SubmitButton>Start en quizaften</SubmitButton>
     </form>
+  );
+}
+
+// TAB-88. While the quiz is being played there is nothing here: LockedNotice at the
+// top already explains it. Only a help: deleteQuiz is the check that counts.
+async function DeleteQuizSection({ quiz }: { quiz: Quiz }) {
+  if (quiz.lockedBy) return null;
+
+  return (
+    <div className="border-t border-card-border pt-6">
+      {(await hasBeenPlayed(quiz.id)) ? (
+        <p className="text-sm text-muted">
+          Quizzen er blevet spillet og kan ikke slettes, fordi resultaterne
+          gemmes.
+        </p>
+      ) : (
+        <ResetOnVisit>
+          <ConfirmButton
+            action={removeQuiz.bind(null, quiz.id)}
+            label="Slet quiz"
+            warning="Quizzen og alle dens spørgsmål slettes. Det kan ikke fortrydes."
+            confirmLabel="Ja, slet quizzen"
+          />
+        </ResetOnVisit>
+      )}
+    </div>
   );
 }
 
@@ -189,6 +218,8 @@ async function QuizEditor({
           </ButtonLink>
         </div>
       )}
+
+      <DeleteQuizSection quiz={quiz} />
     </div>
   );
 }

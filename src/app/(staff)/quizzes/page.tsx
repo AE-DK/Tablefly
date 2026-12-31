@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ButtonLink } from "@/components/button-link";
 import { ArrowLeftIcon } from "@/components/icons";
+import { Notice } from "@/components/notice";
 import { PageShell } from "@/components/page-shell";
 import { requireStaffUser } from "@/lib/auth/session";
 import { findActiveQuizNight } from "@/lib/db/quiz-nights";
@@ -27,6 +28,16 @@ async function ActiveQuizNightLink() {
       </span>
     </ButtonLink>
   );
+}
+
+type SearchParams = Promise<{ deleted?: string | string[] }>;
+
+// Shown after a quiz has been deleted (TAB-88). searchParams is runtime data, so this
+// sits inside <Suspense> too.
+async function DeletedNotice({ searchParams }: { searchParams: SearchParams }) {
+  const { deleted } = await searchParams;
+  if (deleted !== "1") return null;
+  return <Notice tone="info">Quizzen er slettet.</Notice>;
 }
 
 // Reading the session cookie is runtime data, so it must sit inside <Suspense>
@@ -63,7 +74,11 @@ async function QuizList() {
   );
 }
 
-export default function QuizzesPage() {
+export default function QuizzesPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   return (
     <PageShell title="Quizzer">
       <div className="flex flex-col gap-6">
@@ -73,6 +88,9 @@ export default function QuizzesPage() {
             Tilbage til oversigten
           </ButtonLink>
         </div>
+        <Suspense fallback={null}>
+          <DeletedNotice searchParams={searchParams} />
+        </Suspense>
         <Suspense fallback={null}>
           <ActiveQuizNightLink />
         </Suspense>

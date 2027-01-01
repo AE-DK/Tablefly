@@ -3,11 +3,13 @@ import {
   getStandings,
   listTeams,
 } from "@/lib/db/standings";
+import { TeamAdminList } from "./team-admin";
 
 type Status = "lobby" | "open" | "closed" | "finished";
 
 // The teams on the quizmaster's page: who has joined (lobby), who has answered (open,
-// TAB-46), and the standings (closed and finished, TAB-50).
+// TAB-46), and the standings (closed and finished, TAB-50). Until the quiz night is
+// finished the quizmaster can also rename or remove a team (TAB-87).
 // quizNightId must come from requireQuizNight, which has checked the venue (N4).
 export async function TeamOverview({
   quizNightId,
@@ -17,7 +19,22 @@ export async function TeamOverview({
   status: Status;
 }) {
   if (status === "lobby") return <JoinedTeams quizNightId={quizNightId} />;
-  if (status === "open") return <AnswerStatus quizNightId={quizNightId} />;
+  if (status === "open") {
+    return (
+      <>
+        <AnswerStatus quizNightId={quizNightId} />
+        <ManageTeams quizNightId={quizNightId} />
+      </>
+    );
+  }
+  if (status === "closed") {
+    return (
+      <>
+        <Standings quizNightId={quizNightId} />
+        <ManageTeams quizNightId={quizNightId} />
+      </>
+    );
+  }
   return <Standings quizNightId={quizNightId} />;
 }
 
@@ -29,15 +46,26 @@ async function JoinedTeams({ quizNightId }: { quizNightId: string }) {
       {teams.length === 0 ? (
         <p className="text-sm text-muted">Ingen hold endnu.</p>
       ) : (
-        <ul className="flex flex-col gap-1 text-sm">
-          {teams.map((team) => (
-            <li key={team.id} className="wrap-anywhere">
-              {team.name}
-            </li>
-          ))}
-        </ul>
+        <TeamAdminList quizNightId={quizNightId} teams={teams} />
       )}
     </section>
+  );
+}
+
+// During the quiz the list of teams is the answer status or the standings, where the
+// buttons do not fit on a phone. So they are folded away below.
+async function ManageTeams({ quizNightId }: { quizNightId: string }) {
+  const teams = await listTeams(quizNightId);
+  if (teams.length === 0) return null;
+  return (
+    <details className="rounded-control border border-card-border">
+      <summary className="flex min-h-11 cursor-pointer items-center px-3 font-semibold hover:bg-field">
+        Ret eller fjern et hold
+      </summary>
+      <div className="border-t border-card-border p-3">
+        <TeamAdminList quizNightId={quizNightId} teams={teams} />
+      </div>
+    </details>
   );
 }
 

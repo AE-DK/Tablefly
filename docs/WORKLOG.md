@@ -14,6 +14,23 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2027-01-01 15:55 · Enes · TAB-87 – Omdøb og fjern et hold
+**Status:** Færdig
+**Branch:** TAB-87-manage-teams
+**Ændret:** Quizmasteren kan omdøbe og fjerne et hold på quizaftenens side: i lobbyen med knapperne "Omdøb" og "Fjern" ved hvert hold, og i open og closed i et foldbart afsnit "Ret eller fjern et hold" under svarstatus eller stillingen. Når quizaftenen er afsluttet, kan intet ændres. Ny fil `src/lib/db/team-admin.ts` med `renameTeam` og `removeTeam`, så `teams.ts` er uændret. Begge låser holdet og quizaftenen med `for update`, finder stedet via `quiz_night.venue_id` (N4) og kalder `publish`, så storskærmen, quizmasterens side og holdets telefon opdateres. Et nyt navn tjekkes med `parseTeamName` (samme regler som ved tilmelding), og det unikke indeks `team_name_per_quiz_night` afgør, om navnet er ledigt ("Navnet er allerede taget i denne quizaften."). "Fjern" har to trin ("Holdet og dets svar fjernes. Det kan ikke fortrydes.") og sletter holdets svar og så holdet. Stillingen regnes om af sig selv. Et fjernet holds telefon viser "Jeres hold er ikke længere med i quizaftenen. I kan deltage igen med et nyt navn." over tilmeldingen. Ingen skemaændring, ingen migration og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Quizmasteren kan omdøbe et hold. Navnet er stadig unikt i quizaftenen og følger samme regler som ved tilmelding (afprøvet i browseren og med script: "quiz kongerne" og "QUIZ KONGERNE" afvises, når "Quiz Kongerne" findes, og to omdøbninger til samme navn på samme tid giver én gemt og én afvist)
+- [x] Quizmasteren kan fjerne et hold, og holdets svar fjernes med (afprøvet: svar og sessioner er væk, og stillingen er regnet om)
+- [x] Holdets telefon får en tydelig besked, hvis holdet er fjernet, og kan melde sig ind igen med et nyt navn (afprøvet i browseren og med script, også efter en slettet lobby)
+- [x] Ændringen vises i realtid på storskærmen (afprøvet i browseren. Script: ét signal pr. ændring og intet ved et afvist navn)
+**Til makker:**
+- Jeg har rettet i to af dine filer:
+  - `src/app/play/[token]/page.tsx`: har telefonen en holdcookie, men findes holdet ikke længere (og bordet har ikke et andet hold), vises beskeden ovenfor over tilmeldingen (`teamIsGone`). Resten af siden er uændret.
+  - `src/lib/db/answers.ts`: `submitAnswer` fanger fejl 23503 (fremmednøgle) og svarer `"not-open"`. Fjerner quizmasteren et hold i det øjeblik, holdet svarer, venter svaret på låsen og finder så holdet væk. Før fik telefonen Next' fejlside, nu viser den beskeden. Målt: 40 af 40 gange `"not-open"`, og et almindeligt svar giver stadig `"saved"` og `"already-answered"`. Grunden står som kommentar.
+- `team-admin.ts` sletter rækker i dine tabeller `answer` og `team` (ét hold ad gangen, aldrig i en afsluttet quizaften). `team_session` følger med via cascade.
+**Opfølgning:**
+- Appen har ingen `error.tsx`, så en uventet fejl viser Next' standardside. En fejlside i appens design ville være pænere (TAB-68).
+
 ## 2027-01-01 15:40 · Enes · TAB-89 – Tidligere quizaftener
 **Status:** Færdig
 **Branch:** TAB-89-quiz-night-history

@@ -5,8 +5,8 @@ import { answer } from "./schema";
 
 // "saved": the answer is stored
 // "already-answered": the team has already answered this question
-// "not-open": the question is not the current one, the answers are closed, or the
-//   option does not belong to the question
+// "not-open": the question is not the current one, the answers are closed, the
+//   option does not belong to the question, or the team was just removed (TAB-87)
 export type SubmitAnswerResult = "saved" | "already-answered" | "not-open";
 
 /**
@@ -25,18 +25,29 @@ export async function submitAnswer(
   questionId: string,
   optionId: string,
 ): Promise<SubmitAnswerResult> {
-  const inserted = await db.execute<{ id: string }>(sql`
-    insert into answer (team_id, question_id, answer_option_id)
-    select ${team.id}::uuid, qn.current_question_id, ao.id
-    from quiz_night qn
-    join answer_option ao on ao.question_id = qn.current_question_id
-    where qn.id = ${team.quizNightId}::uuid
-      and qn.status = 'open'
-      and qn.current_question_id = ${questionId}::uuid
-      and ao.id = ${optionId}::uuid
-    on conflict do nothing
-    returning id
-  `);
+  let inserted;
+  try {
+    inserted = await db.execute<{ id: string }>(sql`
+      insert into answer (team_id, question_id, answer_option_id)
+      select ${team.id}::uuid, qn.current_question_id, ao.id
+      from quiz_night qn
+      join answer_option ao on ao.question_id = qn.current_question_id
+      where qn.id = ${team.quizNightId}::uuid
+        and qn.status = 'open'
+        and qn.current_question_id = ${questionId}::uuid
+        and ao.id = ${optionId}::uuid
+      on conflict do nothing
+      returning id
+    `);
+  } catch (error) {
+    // TAB-87: the quizmaster can remove the team while it answers. removeTeam locks
+    // the team row, so the insert waits and then finds the team gone, and the foreign
+    // key refuses the answer (23503). The answer cannot be stored, as when the answers
+    // are closed, and the phone is shown the page again, which then tells the team
+    // that it is no longer in the quiz night, instead of an error page.
+    if (isForeignKeyViolation(error)) return "not-open";
+    throw error;
+  }
 
   if (inserted.rows.length > 0) {
     // N6: the quizmaster's page and the big screen follow within a second
@@ -55,4 +66,15 @@ export async function findAnswer(teamId: string, questionId: string) {
     .from(answer)
     .where(and(eq(answer.teamId, teamId), eq(answer.questionId, questionId)));
   return row?.optionId;
+}
+
+// Postgres error 23503 (foreign key violation). drizzle puts the error from the database
+// driver in "cause".
+function isForeignKeyViolation(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "cause" in error &&
+    (error.cause as { code?: string } | undefined)?.code === "23503"
+  );
 }

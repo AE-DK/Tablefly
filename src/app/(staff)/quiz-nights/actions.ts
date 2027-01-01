@@ -6,6 +6,7 @@ import { requireStaffUser } from "@/lib/auth/session";
 import {
   closeAnswers,
   createQuizNight,
+  deleteQuizNight,
   endQuizNight,
   nextQuestion,
   startQuiz,
@@ -68,6 +69,22 @@ export async function endQuizNightAction(quizNightId: string) {
   const changed =
     isUuid(quizNightId) && (await endQuizNight(user.venueId, quizNightId));
   showQuizNight(quizNightId, changed);
+}
+
+// TAB-89. If the quiz has started meanwhile (another tab or device), nothing is deleted,
+// and the page shows the quiz night as it is now.
+export async function deleteQuizNightAction(quizNightId: string) {
+  const user = await requireStaffUser();
+
+  const result = isUuid(quizNightId)
+    ? await deleteQuizNight(user.venueId, quizNightId)
+    : "not-found";
+  if (result === "not-found") notFound();
+  if (result === "started") showQuizNight(quizNightId, false);
+
+  revalidatePath("/quiz-nights", "layout");
+  revalidatePath("/quizzes", "layout");
+  redirect("/quiz-nights?deleted=1", RedirectType.replace);
 }
 
 // Every transition ends here, so the page always shows the state in the database.

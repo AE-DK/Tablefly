@@ -6,6 +6,7 @@ import { VenueHeader } from "@/components/venue-header";
 import { getCurrentStaffUser } from "@/lib/auth/session";
 import { findLogoVersion } from "@/lib/db/venue";
 import { logout } from "./actions";
+import { QuizNightIcon } from "./quiz-nights/quiz-night-icon";
 import { QuizIcon } from "./quizzes/quiz-icon";
 import { SidebarLink } from "./sidebar-links";
 
@@ -42,6 +43,10 @@ export async function Sidebar() {
         <SidebarLink href="/quizzes">
           <QuizIcon />
           Quizzer
+        </SidebarLink>
+        <SidebarLink href="/quiz-nights">
+          <QuizNightIcon />
+          Quizaftener
         </SidebarLink>
         <SidebarLink href="/settings">
           <SettingsIcon />

@@ -14,6 +14,21 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2027-01-01 15:25 · Enes · TAB-55 – Navn og logo vises på storskærmen
+**Status:** Færdig
+**Branch:** TAB-55-venue-on-screen
+**Ændret:** Storskærmen viser stedets logo og navn øverst i alle fire tilstande (lobby, spørgsmål åbent, svaret vises, afsluttet) med Abduls `VenueHeader`. Stedets id og navn kommer fra quizaftenen: `getQuizNightForScreen` giver nu også `venue: { id, name }` fra den forespørgsel, der allerede tjekker, at quizaftenen hører til den indloggede brugers sted (N4). `logoVersion` er `findLogoVersion(venueId)`, så et sted uden logo kun får navnet. `VenueHeader` har fået en valgfri prop `large` (logo 80 px og 128 px på en stor skærm, navnet `text-3xl`/`text-5xl`, og et langt navn brydes), fordi storskærmen læses på tværs af lokalet. Uden `large` er komponenten uændret. Ingen skemaændring, ingen migration og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Navn og logo vises på storskærmen (afprøvet i browseren og med script i lobby, open, closed og finished)
+- [x] Uden logo vises kun navnet (afprøvet)
+- [x] Stedets design bruges stadig (afprøvet med to designs og ved skift af design i browseren)
+- [x] Virker i fuld bredde og på 390 px (afprøvet i browseren)
+- [x] Et andet sted ser hverken navn eller logo (N4, afprøvet med script)
+**Til makker:**
+- TAB-18 kan nu testes på storskærmen. TAB-55 står med dig som ansvarlig i Jira.
+- Jeg har rettet i din `src/components/venue-header.tsx`: den har fået en valgfri prop `large` til storskærmen. Uden den ser komponenten ud som før, så dine sider er uændrede.
+**Opfølgning:** Intet.
+
 ## 2026-12-31 16:35 · Enes · TAB-88 – Slet en quiz
 **Status:** Færdig
 **Branch:** TAB-88-delete-quiz

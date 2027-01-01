@@ -2,7 +2,7 @@ import { and, asc, eq, ne } from "drizzle-orm";
 import { publish } from "@/lib/realtime/channels";
 import { db } from "./index";
 import { getQuiz } from "./quizzes";
-import { answerOption, question, quiz, quizNight } from "./schema";
+import { answerOption, question, quiz, quizNight, venue } from "./schema";
 
 // A quiz night is a small state machine, and there is one function per transition:
 //
@@ -271,8 +271,8 @@ export async function getQuizNightForTeams(quizNightId: string) {
 }
 
 /**
- * What the big screen shows: the status, the quiz's title and the current question
- * with its number. question is null in "lobby" and "finished". Returns undefined if
+ * What the big screen shows: the status, the quiz's title, the venue (TAB-55) and the
+ * current question with its number. question is null in "lobby" and "finished". Returns undefined if
  * the quiz night does not exist or belongs to another venue.
  *
  * correctOptionId is only set when the status is "closed". We decide that here on the
@@ -288,14 +288,18 @@ export async function getQuizNightForScreen(
       status: quizNight.status,
       currentQuestionId: quizNight.currentQuestionId,
       quizTitle: quiz.title,
+      venue: { id: venue.id, name: venue.name },
     })
     .from(quizNight)
     .innerJoin(quiz, eq(quizNight.quizId, quiz.id))
+    .innerJoin(venue, eq(quizNight.venueId, venue.id))
     .where(and(eq(quizNight.id, quizNightId), eq(quizNight.venueId, venueId)));
   if (!found) return undefined;
 
-  const { status, quizTitle, currentQuestionId } = found;
-  if (currentQuestionId === null) return { status, quizTitle, question: null };
+  const { status, quizTitle, venue: screenVenue, currentQuestionId } = found;
+  if (currentQuestionId === null) {
+    return { status, quizTitle, venue: screenVenue, question: null };
+  }
 
   const questionIds = await listQuestionIds(venueId, quizNightId);
   const [current] = await db
@@ -316,6 +320,7 @@ export async function getQuizNightForScreen(
   return {
     status,
     quizTitle,
+    venue: screenVenue,
     question: {
       number: questionIds.indexOf(currentQuestionId) + 1,
       total: questionIds.length,

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { DesignStyle } from "@/components/design-style";
+import { VenueHeader } from "@/components/venue-header";
 import { requireStaffUser } from "@/lib/auth/session";
 import { getQuizNightForScreen } from "@/lib/db/quiz-nights";
 import {
@@ -8,6 +9,7 @@ import {
   getStandings,
   listTeams,
 } from "@/lib/db/standings";
+import { findLogoVersion } from "@/lib/db/venue";
 import { resolveDesign } from "@/lib/designs";
 import { isUuid } from "@/lib/quiz/is-uuid";
 import { LiveRefresh } from "@/lib/realtime/live-refresh";
@@ -40,6 +42,7 @@ async function BigScreen({ params }: PageProps) {
     ? await getQuizNightForScreen(user.venueId, quizNightId)
     : undefined;
   if (!screen) notFound();
+  const logoVersion = await findLogoVersion(screen.venue.id);
 
   return (
     <>
@@ -48,7 +51,14 @@ async function BigScreen({ params }: PageProps) {
       <DesignStyle design={resolveDesign(user.venueDesign)} />
       {screen.status !== "finished" && <LiveRefresh quizNightId={quizNightId} />}
       <main className="flex min-h-screen flex-col gap-10 p-8 lg:p-16">
-        {/* The venue's name and logo go here (TAB-55) */}
+        {/* Whose quiz it is (TAB-55). The venue comes from the quiz night, which
+            getQuizNightForScreen has checked belongs to the user's venue */}
+        <VenueHeader
+          venueId={screen.venue.id}
+          name={screen.venue.name}
+          logoVersion={logoVersion}
+          large
+        />
         <ScreenContent quizNightId={quizNightId} screen={screen} />
       </main>
     </>

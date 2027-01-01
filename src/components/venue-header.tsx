@@ -4,14 +4,17 @@ export function VenueHeader({
   venueId,
   name,
   logoVersion,
+  large = false,
 }: {
   venueId: string;
   name: string;
   // when the logo was last changed, or undefined if the venue has none
   logoVersion: number | undefined;
+  // For the big screen (TAB-55), which is read from across the room
+  large?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className={`flex items-center ${large ? "gap-6" : "gap-3"}`}>
       {logoVersion !== undefined && (
         // A plain <img>: the image comes from our own route and is already small, so
         // next/image would only add a resizing step we do not need
@@ -19,10 +22,14 @@ export function VenueHeader({
         <img
           src={`/api/logo/${venueId}?v=${logoVersion}`}
           alt=""
-          className="size-12 shrink-0 rounded-control object-contain"
+          className={`${large ? "size-20 lg:size-32" : "size-12"} shrink-0 rounded-control object-contain`}
         />
       )}
-      <p className="text-lg font-semibold">{name}</p>
+      <p
+        className={`font-semibold ${large ? "text-3xl wrap-anywhere lg:text-5xl" : "text-lg"}`}
+      >
+        {name}
+      </p>
     </div>
   );
 }

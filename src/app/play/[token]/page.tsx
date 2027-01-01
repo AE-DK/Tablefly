@@ -163,6 +163,10 @@ async function TableWelcome({
   }
 
   const teamAtTable = await findTeamAtTable(quizNight.id, table.tableId);
+  // The phone has a team cookie, but the team is gone: the quizmaster removed it
+  // (TAB-87) or deleted the quiz night in the lobby (TAB-89). The phone's session went
+  // with the team, so findTeamByToken found nothing.
+  const teamIsGone = teamToken !== undefined && foundTeam === undefined;
   return (
     <>
       {design}
@@ -186,6 +190,12 @@ async function TableWelcome({
             </>
           ) : (
             <>
+              {teamIsGone && (
+                <Notice tone="info">
+                  Jeres hold er ikke længere med i quizaftenen. I kan deltage
+                  igen med et nyt navn.
+                </Notice>
+              )}
               <p className="text-muted">
                 Vælg et holdnavn og kom med. I skal ikke oprette en profil.
               </p>

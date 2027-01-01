@@ -5,7 +5,8 @@ import { Button } from "@/components/button";
 import { SubmitButton } from "./submit-button";
 
 // A button for something that cannot be undone, so it takes two clicks: the first one
-// shows the warning, the second one sends the form. Used to delete a quiz (TAB-88).
+// shows the warning, the second one sends the form. Used to delete a quiz (TAB-88) and
+// a quiz night in the lobby (TAB-89).
 export function ConfirmButton({
   action,
   label,

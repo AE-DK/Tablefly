@@ -1,8 +1,8 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne } from "drizzle-orm";
 import { publish } from "@/lib/realtime/channels";
 import { db } from "./index";
 import { getQuiz } from "./quizzes";
-import { answerOption, question, quiz, quizNight, venue } from "./schema";
+import { answerOption, question, quiz, quizNight, team, venue } from "./schema";
 
 // A quiz night is a small state machine, and there is one function per transition:
 //
@@ -174,6 +174,62 @@ export async function endQuizNight(venueId: string, quizNightId: string) {
   const changed = updated.length > 0;
   if (changed) publish(quizNightId);
   return changed;
+}
+
+// "not-found": the quiz night does not exist or belongs to another venue
+// "started": the quiz has started, so the teams may have answered. Then the quiz night
+//   is history and is ended with endQuizNight instead.
+// otherwise the quiz that was going to be played
+export type DeleteQuizNightResult =
+  | "not-found"
+  | "started"
+  | { quizId: string };
+
+// TAB-89: for a quiz night that was opened by mistake. Only in the lobby, where there
+// are no answers yet, because teams can only answer an open question.
+export async function deleteQuizNight(
+  venueId: string,
+  quizNightId: string,
+): Promise<DeleteQuizNightResult> {
+  const result = await db.transaction(async (tx): Promise<DeleteQuizNightResult> => {
+    // Locks the row, so a "Start quizzen" at the same moment waits for us and then
+    // finds nothing to change
+    const [found] = await tx
+      .select({ status: quizNight.status, quizId: quizNight.quizId })
+      .from(quizNight)
+      .where(and(eq(quizNight.id, quizNightId), eq(quizNight.venueId, venueId)))
+      .for("update");
+    if (!found) return "not-found";
+    if (found.status !== "lobby") return "started";
+
+    // The teams belong to the teams' side (lib/db/teams.ts), but they cannot live
+    // without their quiz night. Their phones' sessions follow them (cascade).
+    await tx.delete(team).where(eq(team.quizNightId, quizNightId));
+    await tx.delete(quizNight).where(eq(quizNight.id, quizNightId));
+    return { quizId: found.quizId };
+  });
+  // The phones and the big screen fetch themselves again and find no quiz night
+  if (typeof result !== "string") publish(quizNightId);
+  return result;
+}
+
+// TAB-89: all the venue's quiz nights, newest first, with the number of teams
+export function listQuizNights(venueId: string) {
+  return db
+    .select({
+      id: quizNight.id,
+      status: quizNight.status,
+      createdAt: quizNight.createdAt,
+      quizTitle: quiz.title,
+      teamCount: count(team.id),
+    })
+    .from(quizNight)
+    .innerJoin(quiz, eq(quizNight.quizId, quiz.id))
+    // Left join, so a quiz night without teams is also in the list
+    .leftJoin(team, eq(team.quizNightId, quizNight.id))
+    .where(eq(quizNight.venueId, venueId))
+    .groupBy(quizNight.id, quiz.title)
+    .orderBy(desc(quizNight.createdAt), desc(quizNight.id));
 }
 
 // For the quizmaster's own page: the quiz comes with the correct answers, so never

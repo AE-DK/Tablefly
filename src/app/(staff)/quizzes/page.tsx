@@ -82,11 +82,12 @@ export default function QuizzesPage({
   return (
     <PageShell title="Quizzer">
       <div className="flex flex-col gap-6">
-        <div>
+        <div className="flex flex-wrap gap-3">
           <ButtonLink href="/overview">
             <ArrowLeftIcon />
             Tilbage til oversigten
           </ButtonLink>
+          <ButtonLink href="/quiz-nights">Tidligere quizaftener</ButtonLink>
         </div>
         <Suspense fallback={null}>
           <DeletedNotice searchParams={searchParams} />

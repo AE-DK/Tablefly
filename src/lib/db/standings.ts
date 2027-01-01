@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { db } from "./index";
 import { answer, answerOption, quizNight, team } from "./schema";
 
@@ -129,4 +129,74 @@ export async function getStandings(quizNightId: string) {
     .where(eq(team.quizNightId, quizNightId))
     .groupBy(team.id, team.name)
     .orderBy(desc(points), asc(team.name));
+}
+
+/**
+ * TAB-89: the winners of finished quiz nights, for the list of quiz nights. One query
+ * for the whole list instead of getStandings for every quiz night.
+ *
+ * Points and places are counted as in getStandings. Only finished quiz nights are
+ * included, so every answer counts. rank() gives teams with the same points the same
+ * place, so a draw gives several winners, sorted by name. A quiz night where nobody
+ * has any points gives every team with 0 points: the page shows that as "no points".
+ *
+ * The caller must only pass ids of the venue's own quiz nights (listQuizNights) (N4).
+ */
+export async function getWinners(quizNightIds: string[]) {
+  if (quizNightIds.length === 0) return [];
+
+  const ranked = db
+    .select({
+      quizNightId: team.quizNightId,
+      name: team.name,
+      points: sql<number>`count(${answerOption.id})::int`.as("points"),
+      rank: sql<number>`(rank() over (partition by ${team.quizNightId} order by count(${answerOption.id}) desc))::int`.as(
+        "rank",
+      ),
+    })
+    .from(team)
+    .innerJoin(quizNight, eq(quizNight.id, team.quizNightId))
+    .leftJoin(answer, eq(answer.teamId, team.id))
+    // Only correct options are joined, so count() counts the correct answers
+    .leftJoin(
+      answerOption,
+      and(
+        eq(answerOption.id, answer.answerOptionId),
+        eq(answerOption.isCorrect, true),
+      ),
+    )
+    .where(
+      and(
+        inArray(team.quizNightId, quizNightIds),
+        eq(quizNight.status, "finished"),
+      ),
+    )
+    .groupBy(team.id, team.quizNightId, team.name)
+    .as("ranked");
+
+  // A window function cannot be used in WHERE, so the places are filtered outside
+  return db
+    .select({
+      quizNightId: ranked.quizNightId,
+      name: ranked.name,
+      points: ranked.points,
+    })
+    .from(ranked)
+    .where(eq(ranked.rank, 1))
+    .orderBy(asc(ranked.name));
+}
+
+// TAB-89: every answer in a quiz night: which team chose which option for which
+// question. The page puts it together with the questions, which it already has from
+// requireQuizNight (with the correct answers).
+export async function listAnswers(quizNightId: string) {
+  return db
+    .select({
+      teamId: answer.teamId,
+      questionId: answer.questionId,
+      optionId: answer.answerOptionId,
+    })
+    .from(answer)
+    .innerJoin(team, eq(team.id, answer.teamId))
+    .where(eq(team.quizNightId, quizNightId));
 }

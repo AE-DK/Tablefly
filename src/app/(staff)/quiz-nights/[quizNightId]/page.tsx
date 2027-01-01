@@ -8,13 +8,16 @@ import { OptionList } from "../../quizzes/option-list";
 import { ResetOnVisit } from "../../quizzes/reset-on-visit";
 import {
   closeAnswersAction,
+  deleteQuizNightAction,
   endQuizNightAction,
   nextQuestionAction,
   startQuizAction,
 } from "../actions";
+import { ConfirmButton } from "../confirm-button";
 import { EndButton } from "../end-button";
 import { requireQuizNight } from "../require-quiz-night";
 import { SubmitButton } from "../submit-button";
+import { TeamAnswers } from "./team-answers";
 import { TeamOverview } from "./team-overview";
 
 type QuizNight = Awaited<ReturnType<typeof requireQuizNight>>;
@@ -47,10 +50,18 @@ async function QuizNightControl({ params, searchParams }: PageProps) {
           <LiveRefresh quizNightId={quizNight.id} />
         )}
         <div className="flex flex-wrap gap-3">
-          <ButtonLink href="/quizzes">
-            <ArrowLeftIcon />
-            Tilbage til quizzer
-          </ButtonLink>
+          {/* A finished quiz night is usually opened from the list (TAB-89) */}
+          {quizNight.status === "finished" ? (
+            <ButtonLink href="/quiz-nights">
+              <ArrowLeftIcon />
+              Tilbage til quizaftener
+            </ButtonLink>
+          ) : (
+            <ButtonLink href="/quizzes">
+              <ArrowLeftIcon />
+              Tilbage til quizzer
+            </ButtonLink>
+          )}
           {/* A new tab, so the quizmaster can drag it to the TV and keep this page */}
           <ButtonLink
             href={`/screen/${quizNight.id}`}
@@ -80,9 +91,25 @@ async function QuizNightControl({ params, searchParams }: PageProps) {
               quizNightId={quizNight.id}
               status={quizNight.status}
             />
+            {quizNight.status === "finished" && (
+              <TeamAnswers
+                quizNightId={quizNight.id}
+                questions={quizNight.quiz.questions}
+              />
+            )}
             {quizNight.status !== "finished" && (
-              <div className="border-t border-card-border pt-6">
+              <div className="flex flex-col gap-3 border-t border-card-border pt-6">
                 <EndButton action={endQuizNightAction.bind(null, quizNight.id)} />
+                {/* Only before the start: then no team has answered, and a quiz
+                    night opened by mistake can go without a trace (TAB-89) */}
+                {quizNight.status === "lobby" && (
+                  <ConfirmButton
+                    action={deleteQuizNightAction.bind(null, quizNight.id)}
+                    label="Slet quizaftenen"
+                    warning="Quizaftenen og de hold, der er med, slettes. Det kan ikke fortrydes."
+                    confirmLabel="Ja, slet quizaftenen"
+                  />
+                )}
               </div>
             )}
           </div>

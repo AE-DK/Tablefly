@@ -14,6 +14,24 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2027-01-01 15:40 · Enes · TAB-89 – Tidligere quizaftener
+**Status:** Færdig
+**Branch:** TAB-89-quiz-night-history
+**Ændret:** Ny side `/quiz-nights` med stedets quizaftener, nyeste først: quizzens titel, dato og klokkeslæt i dansk tid ("31. dec. 2026 kl. 20.15", fra `quiz_night.created_at`), status (Venter på hold, I gang eller Afsluttet), antal hold og for afsluttede aftener vinderen. Ved uafgjort vises alle hold på plads 1 ("Vinder: Bord 4 og Quiz Kongerne"), ellers "Ingen hold" eller "Ingen point". Siden nås med "Tidligere quizaftener" på `/quizzes` og "Quizaftener" i sidemenuen. En afsluttet quizaften viser nu også "Holdenes svar" under stillingen: ét foldbart afsnit pr. spørgsmål med "X af Y rigtige", det rigtige svar og ✓, ✗ eller "intet svar" for hvert hold. I lobbyen er der en knap "Slet quizaftenen" med to trin til en quizaften, der er åbnet ved en fejl. Nye funktioner: `listQuizNights` og `deleteQuizNight` i `quiz-nights.ts`, `getWinners` (én forespørgsel for hele listen med `rank()` pr. quizaften) og `listAnswers` i `standings.ts`. `deleteQuizNight` låser rækken, virker kun i `lobby`, sletter holdene og quizaftenen i én transaktion og kalder `publish`, så telefoner og storskærm opdateres. Ingen skemaændring, ingen migration og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Der er en liste over stedets quizaftener med quiz, dato og status (afprøvet i browseren og med script)
+- [x] Jeg kan åbne en afsluttet aften og se den endelige stilling og holdenes svar (afprøvet, også uafgjort og hold uden svar)
+- [x] Jeg kan slette en quizaften, der ikke er startet (afprøvet med en telefon i lobbyen. `open`, `closed` og `finished` giver `"started"`, og sletning og start på samme tid 40 gange gav aldrig begge)
+- [x] Et sted ser kun sine egne quizaftener (N4, afprøvet: et andet sted får `not-found` og ser ingen af aftenerne i listen)
+**Til makker:**
+- `deleteQuizNight` i `src/lib/db/quiz-nights.ts` sletter rækker i din tabel `team` (holdene i en quizaften i lobbyen, før nogen kan have svaret). Sessionerne i `team_session` følger med via cascade. Telefonerne viser bagefter "Der er ingen quiz i gang lige nu". Et bord, hvis eneste hold er slettet på den måde, kan slettes igen.
+- Jeg har rettet i din `src/app/(staff)/sidebar.tsx`: nyt menupunkt "Quizaftener" (`/quiz-nights`) efter "Quizzer". Ikonet ligger i min mappe (`quiz-nights/quiz-night-icon.tsx`), så `src/components/icons.tsx` er uændret.
+- Testen med et andet sted (`not-found`) dækker også "resultater" i N4: et andet steds quizmaster kan hverken se listen, holdnavnene, stillingen eller holdenes svar for en afsluttet quizaften. Det kan bruges i TAB-24 og TAB-6, som venter på det.
+**Opfølgning:**
+- Listen har ingen sider. Bliver den meget lang, bør den deles op.
+- Datoen er, da quizaftenen blev oprettet, ikke da den startede.
+- Holdenes svar viser quizzen, som den er nu, så en spillet quiz, der rettes bagefter, ændrer historikken (beslutning 33, Opfølgning fra TAB-88).
+
 ## 2027-01-01 15:25 · Enes · TAB-55 – Navn og logo vises på storskærmen
 **Status:** Færdig
 **Branch:** TAB-55-venue-on-screen

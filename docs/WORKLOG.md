@@ -14,6 +14,21 @@ Fælles log for begge udviklere. Nyeste post øverst, én post pr. push.
 **Opfølgning:** ting uden for ticketen, som bør laves senere
 -->
 
+## 2027-01-01 16:10 · Enes · TAB-19 – Quizmaster beder AI rette i udkastet (med TAB-56 og TAB-57)
+**Status:** Færdig
+**Branch:** TAB-19-ai-follow-up
+**Ændret:** Siden "Ret spørgsmål" har fået afsnittet "Få hjælp fra AI" mellem formularen og "Slet spørgsmål": et valgfrit felt "Dit ønske til AI (valgfrit)" (højst 200 tegn) og knapperne "Gør sværere" (TAB-56) og "Erstat spørgsmålet" (TAB-57). Det virker for alle spørgsmål, både egne og fra AI, og resultatet er altid et udkast fra AI på samme plads, som skal godkendes, før quizzen kan startes. Ny `buildFollowUpMessages` i `src/lib/ai/follow-up-request.ts` sender en samtale til `generateQuizWithFallback`: spørgsmålet, som det står nu, som AI's tidligere svar i JSON, og instruksen med ønsket til sidst. Ved "Erstat" står quizzens andre spørgsmål i instruksen. `SYSTEM_PROMPT`, adapterne og formattjekket er uændrede, og kun det første spørgsmål bruges. Ny `replaceQuestionWithAi` i `src/lib/db/quizzes.ts` låser quizzen (`prepareQuestionChange`), blander svarmulighederne, retter tekst og svarmuligheder på de rækker, der findes (samme id'er), og gør spørgsmålet til `ai`/`draft`. Den delte kode med `updateQuestion` er flyttet ud i `writeQuestion`, og `updateQuestion` virker som før. Ny handling `requestAiFollowUp` i `quizzes/actions.ts` tjekker låsen før AI-kaldet og bruger samme grænse som AI-siden (10 pr. sted pr. time). Beslutning 34 i `docs/ARKITEKTUR.md`, og beslutning 31 henviser nu til den. Ingen skemaændring, ingen migration og ingen nye pakker.
+**Acceptkriterier:**
+- [x] Quizmasteren kan give AI en opfølgende instruktion om udkastet (de to knapper og et frit ønske. Afprøvet i browseren og med script: ønsket følges, fx "om dansk fodbold i stedet" gav et spørgsmål om EM 1992)
+- [x] AI kan gøre et bestemt spørgsmål sværere, TAB-56 (afprøvet: Grundloven "hvilket år" blev til "hvilken dato" med fire datoer tæt på hinanden. Spørgsmålet blev et udkast på samme plads med samme id'er, og quizzen kunne ikke startes, før det var godkendt)
+- [x] AI kan erstatte et bestemt spørgsmål, TAB-57 (afprøvet med og uden ønske. Gemini svarede HTTP 503 begge gange, så Groq tog over, som beslutning 32 beskriver)
+**Til makker:**
+- Ingen af dine filer er ændret. Handlingen bruger din `tooManyAttempts` med samme nøgle som AI-siden (`ai:${venueId}`), så AI-siden og rettelserne deler grænsen på 10 pr. time.
+- Teksten ved grænsen på AI-siden hedder nu "Du har bedt AI om meget på kort tid. Prøv igen om lidt.", fordi den gælder begge steder.
+**Opfølgning:**
+- Den gamle udgave af et spørgsmål gemmes ikke, når AI skriver det om. Quizmasteren kan bede igen eller rette selv. En "Fortryd" ville kræve, at den gamle udgave gemmes.
+- "Sværere" og "ikke det samme som de andre spørgsmål" er modellens vurdering. I afprøvningen skrev Groq et spørgsmål om samme emne som et af quizzens andre. Godkendelsen fanger det, men det kunne tjekkes bedre, fx ved at sende quizzens spørgsmål med på AI-siden også.
+
 ## 2027-01-01 15:55 · Enes · TAB-87 – Omdøb og fjern et hold
 **Status:** Færdig
 **Branch:** TAB-87-manage-teams

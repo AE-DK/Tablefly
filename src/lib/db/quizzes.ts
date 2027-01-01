@@ -220,31 +220,30 @@ export async function updateQuestion(
     const result = await prepareQuestionChange(tx, venueId, quizId);
     if (result === "not-found" || result === "locked") return result;
 
+    await writeQuestion(tx, questionId, input);
+    return result;
+  });
+}
+
+// TAB-19: the AI's new version of a question takes its place. The question stays where
+// it is in the quiz, but becomes an AI draft, also if it was approved or written by the
+// quizmaster: then the quiz cannot start before it is approved again (TAB-10).
+export async function replaceQuestionWithAi(
+  venueId: string,
+  questionId: string,
+  input: QuestionInput,
+): Promise<QuestionChangeResult> {
+  return db.transaction(async (tx) => {
+    const quizId = await findQuizOfQuestion(tx, questionId);
+    if (!quizId) return "not-found";
+    const result = await prepareQuestionChange(tx, venueId, quizId);
+    if (result === "not-found" || result === "locked") return result;
+
+    await writeQuestion(tx, questionId, shuffleOptions(input));
     await tx
       .update(question)
-      .set({ text: input.text })
+      .set({ source: "ai", status: "draft" })
       .where(eq(question.id, questionId));
-
-    // Make all four options wrong before we mark the correct one. Otherwise there
-    // could be two correct answers for a moment, and the unique index rejects that.
-    await tx
-      .update(answerOption)
-      .set({ isCorrect: false })
-      .where(eq(answerOption.questionId, questionId));
-
-    // Update the rows instead of replacing them, so the ids stay the same:
-    // the teams' answers will point at them
-    for (const [position, option] of input.options.entries()) {
-      await tx
-        .update(answerOption)
-        .set({ text: option.text, isCorrect: option.isCorrect })
-        .where(
-          and(
-            eq(answerOption.questionId, questionId),
-            eq(answerOption.position, position),
-          ),
-        );
-    }
     return result;
   });
 }
@@ -325,6 +324,40 @@ async function insertQuestions(
         isCorrect: option.isCorrect,
       })),
     );
+  }
+}
+
+// Writes the text and the four options of a question that exists. Only call it after
+// prepareQuestionChange. Does not change status or source.
+async function writeQuestion(
+  tx: Transaction,
+  questionId: string,
+  input: QuestionInput,
+) {
+  await tx
+    .update(question)
+    .set({ text: input.text })
+    .where(eq(question.id, questionId));
+
+  // Make all four options wrong before we mark the correct one. Otherwise there
+  // could be two correct answers for a moment, and the unique index rejects that.
+  await tx
+    .update(answerOption)
+    .set({ isCorrect: false })
+    .where(eq(answerOption.questionId, questionId));
+
+  // Update the rows instead of replacing them, so the ids stay the same:
+  // the teams' answers will point at them
+  for (const [position, option] of input.options.entries()) {
+    await tx
+      .update(answerOption)
+      .set({ text: option.text, isCorrect: option.isCorrect })
+      .where(
+        and(
+          eq(answerOption.questionId, questionId),
+          eq(answerOption.position, position),
+        ),
+      );
   }
 }
 

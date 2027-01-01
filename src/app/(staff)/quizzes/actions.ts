@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
+import {
+  buildFollowUpMessages,
+  isFollowUpMode,
+  MAX_WISH,
+} from "@/lib/ai/follow-up-request";
 import { generateQuizWithFallback } from "@/lib/ai/generate-quiz-with-fallback";
 import {
   buildQuizMessages,
@@ -22,6 +27,7 @@ import {
   deleteQuiz,
   getQuiz,
   renameQuiz,
+  replaceQuestionWithAi,
   updateQuestion,
 } from "@/lib/db/quizzes";
 import { isUuid } from "@/lib/quiz/is-uuid";
@@ -44,6 +50,9 @@ export type AiRequestState =
       values: { topic: string; count: string; difficulty: string };
     }
   | undefined;
+export type AiFollowUpState =
+  | { error?: string; wishError?: string; wish: string }
+  | undefined;
 
 const TITLE_ERROR = "Skriv en titel på 1-80 tegn.";
 const LOCKED_ERROR =
@@ -51,11 +60,11 @@ const LOCKED_ERROR =
 
 // At most 10 AI requests per venue per hour, so one venue cannot use up the free
 // quota of the AI service for everybody. A request counts once, also when the
-// fallback is used.
+// fallback is used. The AI page and the follow-ups on a question share the limit.
 const AI_REQUESTS_PER_HOUR = 10;
 const HOUR_MS = 60 * 60 * 1000;
 const AI_LIMIT_ERROR =
-  "Du har bedt om mange quizzer på kort tid. Prøv igen om lidt.";
+  "Du har bedt AI om meget på kort tid. Prøv igen om lidt.";
 const AI_ERRORS: Record<AiErrorType | "not-configured", string> = {
   // TAB-11: the answer was not four options with exactly one correct (and so on)
   format: "AI's svar kunne ikke bruges, så intet er gemt. Prøv igen.",
@@ -222,6 +231,66 @@ export async function requestAiQuestions(
   revalidatePath("/quizzes", "layout");
   // The quiz page shows how many were added, see AiAddedNotice
   redirect(`/quizzes/${quiz.id}?ai=${questions.length}`);
+}
+
+// TAB-19: the AI makes one question harder or replaces it. The result is always an AI
+// draft in the same place in the quiz. The steps are the same as in requestAiQuestions.
+export async function requestAiFollowUp(
+  quizId: string,
+  questionId: string,
+  _prev: AiFollowUpState,
+  formData: FormData,
+): Promise<AiFollowUpState> {
+  const user = await requireStaffUser();
+
+  // "mode" is the name of the button that was pressed
+  const mode = readText(formData.get("mode"));
+  const wish = readText(formData.get("wish"));
+  if (wish.length > MAX_WISH) {
+    return { wishError: `Skriv højst ${MAX_WISH} tegn.`, wish };
+  }
+  if (!isFollowUpMode(mode)) return { error: "Vælg en af knapperne.", wish };
+
+  // Checked before the AI call, so no call is wasted on a quiz that cannot change.
+  // replaceQuestionWithAi checks again, because a quiz night can start while the AI works.
+  const quiz =
+    isUuid(quizId) && isUuid(questionId)
+      ? await getQuiz(user.venueId, quizId)
+      : undefined;
+  const current = quiz?.questions.find((q) => q.id === questionId);
+  if (!quiz || !current) notFound();
+  const activeQuizNight = await findActiveQuizNight(user.venueId);
+  if (activeQuizNight?.quizId === quiz.id) return { error: LOCKED_ERROR, wish };
+
+  if (tooManyAttempts(`ai:${user.venueId}`, AI_REQUESTS_PER_HOUR, HOUR_MS)) {
+    return { error: AI_LIMIT_ERROR, wish };
+  }
+
+  const result = await generateQuizWithFallback(
+    buildFollowUpMessages({
+      mode,
+      quizTitle: quiz.title,
+      question: current,
+      otherQuestions: quiz.questions
+        .filter((q) => q.id !== current.id)
+        .map((q) => q.text),
+      wish,
+    }),
+  );
+  if (!result.ok) return { error: AI_ERRORS[result.error], wish };
+
+  // We asked for one question. If the model sends more, only the first is used.
+  const replaced = await replaceQuestionWithAi(
+    user.venueId,
+    current.id,
+    result.questions[0],
+  );
+  if (replaced === "not-found") notFound();
+  if (replaced === "locked") return { error: LOCKED_ERROR, wish };
+
+  revalidatePath("/quizzes", "layout");
+  // The question page shows a message for ?ai=harder and ?ai=replace
+  redirect(`/quizzes/${quiz.id}/questions/${current.id}?ai=${mode}`);
 }
 
 // The two approvals stay on the quiz page, so the quizmaster keeps the place in a
